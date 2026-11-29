@@ -637,10 +637,22 @@ Estatus del equipo: ${estatus}`;
     const waUrl = (text) => 'https://wa.me/?text=' + encodeURIComponent(text);
 
     // Regenera el texto desde el formulario y deja el enlace de WhatsApp actualizado.
+    function escapeReportHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
+    function formatWhatsAppReport(text) {
+      return text.replace(/^(Servicio|Equipo|Marca|Modelo|Serial|Bien Nacional|Fallas reportadas|Trabajos realizados|Estatus del equipo|Observaciones \/ recomendaciones):/gm, '*$1:*');
+    }
+
     function refreshReport() {
       const text = buildReport();
-      $('reportOutput').textContent = text;
-      $('btnWhatsAppTexto').href = waUrl(text);
+      const safeText = escapeReportHTML(text);
+      const boldLabels = /^(Servicio|Equipo|Marca|Modelo|Serial|Bien Nacional|Fallas reportadas|Trabajos realizados|Estatus del equipo|Observaciones \/ recomendaciones):/gm;
+      $('reportOutput').innerHTML = safeText.replace(boldLabels, '<strong>$1:</strong>');
+      $('btnWhatsAppTexto').href = waUrl(formatWhatsAppReport(text));
       return text;
     }
 
@@ -722,7 +734,7 @@ Estatus del equipo: ${estatus}`;
     $('btnWhatsAppTexto').addEventListener('click', (e) => {
       if (shareLocked) { e.preventDefault(); return; }
       lockShare();
-      $('btnWhatsAppTexto').href = waUrl(refreshReport());
+      $('btnWhatsAppTexto').href = waUrl(formatWhatsAppReport(refreshReport()));
     });
 
     let shareCount = 0;
@@ -748,7 +760,7 @@ Estatus del equipo: ${estatus}`;
       lockShare();
 
       const text = refreshReport();
-      $('btnWhatsApp').href = waUrl(text);
+      $('btnWhatsApp').href = waUrl(formatWhatsAppReport(text));
 
       // Sin fotos: el propio enlace abre WhatsApp (igual que "solo texto").
       if (!photos.length) {
