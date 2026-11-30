@@ -69,7 +69,7 @@
     label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; color: var(--secondary); }
     .req { color: var(--danger); }
 
-    input[type="text"], select, textarea {
+    input[type="text"], input[type="date"], select, textarea {
       width: 100%; padding: 11px 13px; border: 1px solid var(--border-color); border-radius: 6px;
       font-size: 16px;
       color: var(--text-main); background-color: var(--bg-input); outline: none; transition: border-color 0.2s, box-shadow 0.2s;
@@ -178,6 +178,11 @@
     <div class="card">
       <form id="reportForm" autocomplete="off" novalidate>
         <div class="section-title">Datos generales</div>
+
+        <div class="form-group">
+          <label for="fechaReporte">Fecha del reporte:</label>
+          <input type="date" id="fechaReporte" inputmode="none" aria-label="Seleccionar fecha del reporte">
+        </div>
 
         <div class="form-group">
           <label for="servicio">1. Servicio: <span class="req">*</span></label>
@@ -310,12 +315,32 @@
     }
 
     const val = (id) => $(id).value.trim();
+    function localDateISO(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+    function formatDateForReport(isoDate) {
+      if (!isoDate) return '';
+      const [year, month, day] = isoDate.split('-');
+      return `${day}/${month}/${year}`;
+    }
+    function setTodayDate() {
+      $('fechaReporte').value = localDateISO();
+    }
     const previewVisible = () => $('reportPreviewSection').style.display === 'block';
 
     // ---------- Borrador anterior (ya no se guarda) ----------
     function clearDraft() {
       try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
     }
+
+    setTodayDate();
+    $('fechaReporte').addEventListener('change', () => {
+      $('fechaReporte').classList.remove('invalid');
+      if (previewVisible()) refreshReport();
+    });
 
     FIELDS.forEach(f => {
       const onChange = () => {
@@ -603,6 +628,7 @@
 
     // ---------- Reporte (formato original) ----------
     function buildReport() {
+      const fecha = formatDateForReport($('fechaReporte').value);
       const servicio = val('servicio');
       const equipo = val('equipo');
       const marca = val('marca');
@@ -617,6 +643,7 @@
       let txt =
 `REPORTE DE TRABAJO DIARIO
 
+Fecha: ${fecha}
 Servicio: ${servicio}
 Equipo: ${equipo}
 Marca: ${marca}
@@ -644,13 +671,13 @@ Estatus del equipo: ${estatus}`;
     }
 
     function formatWhatsAppReport(text) {
-      return text.replace(/^(Servicio|Equipo|Marca|Modelo|Serial|Bien Nacional|Fallas reportadas|Trabajos realizados|Estatus del equipo|Observaciones \/ recomendaciones):/gm, '*$1:*');
+      return text.replace(/^(Fecha|Servicio|Equipo|Marca|Modelo|Serial|Bien Nacional|Fallas reportadas|Trabajos realizados|Estatus del equipo|Observaciones \/ recomendaciones):/gm, '*$1:*');
     }
 
     function refreshReport() {
       const text = buildReport();
       const safeText = escapeReportHTML(text);
-      const boldLabels = /^(Servicio|Equipo|Marca|Modelo|Serial|Bien Nacional|Fallas reportadas|Trabajos realizados|Estatus del equipo|Observaciones \/ recomendaciones):/gm;
+      const boldLabels = /^(Fecha|Servicio|Equipo|Marca|Modelo|Serial|Bien Nacional|Fallas reportadas|Trabajos realizados|Estatus del equipo|Observaciones \/ recomendaciones):/gm;
       $('reportOutput').innerHTML = safeText.replace(boldLabels, '<strong>$1:</strong>');
       $('btnWhatsAppTexto').href = waUrl(formatWhatsAppReport(text));
       return text;
@@ -817,6 +844,7 @@ Estatus del equipo: ${estatus}`;
       if (tieneDatos && !confirm('¿Desea iniciar un nuevo reporte? Se borrarán todos los datos y fotos ingresadas.')) return;
 
       $('reportForm').reset();
+      setTodayDate();
       FIELDS.forEach(f => $(f).classList.remove('invalid'));
       clearPhotos();
       clearDraft();
