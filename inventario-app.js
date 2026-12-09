@@ -56,4 +56,168 @@ function colName(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)
 function makeSheet(){const all=[HEADERS,...records.map(r=>HEADERS.map(h=>r[h]??''))];let body='';all.forEach((row,ri)=>{const cells=row.map((v,ci)=>{const ref=colName(ci+1)+(ri+1);if(typeof v==='number'&&Number.isFinite(v))return `<c r="${ref}"><v>${v}</v></c>`;return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`}).join('');body+=`<row r="${ri+1}">${cells}</row>`});return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><sheetData>${body}</sheetData><autoFilter ref="A1:K${all.length}"/></worksheet>`}
 function exportXlsx(){const files=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],['_rels/.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Inventario consolidado" sheetId="1" r:id="rId1"/></sheets></workbook>`],['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],['xl/worksheets/sheet1.xml',makeSheet()]];download(zipStore(files),`Inventario_Electromedico_CHET_${dateStamp()}.xlsx`);toast('Excel actualizado descargado')}
 $('exportBtn').addEventListener('click',exportXlsx);
+
+// -------- Importación local de documentos (solo afecta al inventario) --------
+let pendingImports=[];
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  toast('Analizando documento…');
+  const ext=file.name.toLowerCase().split('.').pop();let found=[];
+  if(ext==='xlsx') found=await readXlsx(file);
+  else if(ext==='docx') found=await readDocx(file);
+  else if(ext==='csv') found=parseCSV(await file.text()).map(normalizeImportedRow).filter(r=>r.Equipo);
+  else if(ext==='txt') found=parseFreeText(await file.text());
+  else if(ext==='pdf') found=parsePdfText(await file.arrayBuffer());
+  else throw Error('Formato no compatible. Usa XLSX, DOCX, CSV, TXT o PDF.');
+  found=found.map(normalizeImportedRow).filter(r=>r.Equipo);
+  // Consolidar posibles duplicados dentro del propio documento.
+  const seen=new Set();found=found.filter(r=>{const k=norm(r.Serial)||norm(r['N.º de bien / nacional'])||norm(r.Equipo+'|'+r.Modelo);if(!k)return false;if(seen.has(k))return false;seen.add(k);return true});
+  if(!found.length)throw Error('No pude identificar equipos. Comprueba que el documento contenga nombres de equipos o una tabla con sus datos.');
+  pendingImports=found.map((r,i)=>({...r,_importId:'imp-'+i,_dup:duplicateMatches(r).length>0}));
+  showImportPreview(file.name);
+ }catch(err){alert('No se pudo analizar el documento: '+err.message)}
+ finally{e.target.value=''}
+});
+function showImportPreview(name){
+ $('importTitle').textContent='Revisar equipos encontrados';
+ const dup=pendingImports.filter(r=>r._dup).length;
+ $('importSummary').textContent=`Archivo: ${name}. Se identificaron ${pendingImports.length} posibles equipos; ${dup} coinciden con registros existentes por serial o bien nacional. Revisa y selecciona cuáles deseas agregar.`;
+ $('importPreview').innerHTML=pendingImports.map((r,i)=>`<label class="import-item ${r._dup?'duplicate':''}"><input type="checkbox" data-import-index="${i}" ${r._dup?'':'checked'}><span><strong>${esc(r.Equipo||'Equipo sin nombre')}${r._dup?'<em class="import-badge">Posible duplicado</em>':''}</strong><small>Servicio: ${esc(r.Servicio||'—')} · Marca: ${esc(r.Marca||'—')} · Modelo: ${esc(r.Modelo||'—')}<br>Serial: ${esc(r.Serial||'—')} · Bien nacional: ${esc(r['N.º de bien / nacional']||'—')}<br>${esc(r['Empresa / observaciones']||'')}</small></span></label>`).join('');
+ $('confirmImportBtn').textContent=`Agregar seleccionados`;
+ $('importModal').classList.remove('hidden');
+}
+$('confirmImportBtn').addEventListener('click',()=>{
+ const indexes=[...$('importPreview').querySelectorAll('input[type=checkbox]:checked')].map(x=>Number(x.dataset.importIndex));
+ if(!indexes.length){alert('Selecciona al menos un equipo.');return}
+ let added=0,skipped=0;
+ for(const i of indexes){const r=pendingImports[i];if(!r)continue;
+  // La verificación se repite al confirmar, por si ya se añadió durante la revisión.
+  if(duplicateMatches(r).length){skipped++;continue}
+  records.unshift({...Object.fromEntries(HEADERS.map(h=>[h,''])),...Object.fromEntries(EDITABLE.map(h=>[h,r[h]||''])),
+   'Hoja de origen':'Importación de documento','Fila de origen':'','Revisión':'Importado; verificar datos',_id:uid()});added++;
+ }
+ persist();$('importModal').classList.add('hidden');pendingImports=[];
+ toast(`Importados ${added} equipos${skipped?`; omitidos ${skipped} duplicados`:''}`);
+ if(skipped)alert(`Se agregaron ${added} equipos. Se omitieron ${skipped} porque coinciden con serial o bien nacional ya registrados.`);
+});
+function normalizeHeader(h){
+ const n=norm(h).replace(/[^a-z0-9]+/g,' ').trim();
+ const map={
+  servicio:['servicio','area','area servicio','ubicacion','ubicacion servicio','departamento'],
+  equipo:['equipo','nombre equipo','nombre del equipo','descripcion','descripcion equipo','activo','nombre activo','equipo medico','bien'],
+  marca:['marca','fabricante'],
+  modelo:['modelo','model'],
+  serial:['serial','n serial','numero serial','numero de serie','serie','serial number','sn'],
+  bien:['n de bien nacional','numero de bien nacional','bien nacional','n bien nacional','nacional','codigo patrimonial','codigo activo','n de activo','activo fijo','codigo de bien','bien','n activo'],
+  estatus:['estatus','estado','status','condicion'],
+  observaciones:['empresa observaciones','observaciones','empresa','proveedor','notas','comentarios']
+ };
+ for(const [key,aliases] of Object.entries(map))if(aliases.includes(n))return key;
+ return n;
+}
+function normalizeImportedRow(raw){
+ const out=Object.fromEntries(HEADERS.map(h=>[h,'']));
+ for(const [k,v] of Object.entries(raw||{})){
+  const key=normalizeHeader(k),val=String(v??'').trim();
+  if(key==='servicio')out.Servicio=val;
+  else if(key==='equipo')out.Equipo=val;
+  else if(key==='marca')out.Marca=val;
+  else if(key==='modelo')out.Modelo=val;
+  else if(key==='serial')out.Serial=val;
+  else if(key==='bien')out['N.º de bien / nacional']=val;
+  else if(key==='estatus')out.Estatus=val;
+  else if(key==='observaciones')out['Empresa / observaciones']=val;
+ }
+ return out;
+}
+function parseFreeText(text){
+ const cleaned=String(text||'').replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ');
+ const blocks=cleaned.split(/\n\s*\n|(?=^\s*(?:equipo\s*:|servicio\s*:|activo\s*:))/gmi).map(x=>x.trim()).filter(Boolean);
+ const result=[];
+ for(const block of blocks){
+  const row={};const lines=block.split('\n').map(x=>x.trim()).filter(Boolean);
+  for(const line of lines){
+   const m=line.match(/^\s*([^:：\-–]{2,45})\s*[:：]\s*(.*?)\s*$/);
+   if(m){const key=normalizeHeader(m[1]);const value=m[2].trim();
+    if(['servicio','equipo','marca','modelo','serial','bien','estatus','observaciones'].includes(key))row[key]=[row[key],value].filter(Boolean).join(' ');}
+  }
+  // Reconoce etiquetas frecuentes dentro de un mismo párrafo.
+  const flat=lines.join(' | ');
+  const patterns=[
+   ['servicio',/(?:servicio|área|area|ubicación)\s*[:\-]\s*([^|,;\n]+)/i],
+   ['equipo',/(?:equipo|descripción|descripcion|activo)\s*[:\-]\s*([^|,;\n]+)/i],
+   ['marca',/(?:marca|fabricante)\s*[:\-]\s*([^|,;\n]+)/i],
+   ['modelo',/(?:modelo)\s*[:\-]\s*([^|,;\n]+)/i],
+   ['serial',/(?:serial|n[úu]mero de serie|n[º°.]?\s*serie)\s*[:\-]\s*([A-Z0-9._/-]+)/i],
+   ['bien',/(?:bien nacional|n[úu]mero de bien|c[óo]digo patrimonial|n[º°.]?\s*de activo)\s*[:\-]\s*([A-Z0-9._/-]+)/i],
+   ['estatus',/(?:estatus|estado|condici[óo]n)\s*[:\-]\s*([^|,;\n]+)/i]
+  ];
+  for(const [k,re] of patterns){const m=flat.match(re);if(m&&!row[k])row[k]=m[1].trim()}
+  if(!row.equipo){
+   const candidate=lines.find(l=>!/^[-•*]\s*$/.test(l)&&!/(servicio|marca|modelo|serial|bien nacional|estatus)\s*[:：]/i.test(l));
+   if(candidate){row.equipo=candidate.replace(/^[-•*]\s*/,'').replace(/^\d+[.)-]\s*/,'').slice(0,140)}
+  }
+  if(row.equipo){const normalized=normalizeImportedRow(row);normalized['Empresa / observaciones']=row.observaciones||'';result.push(normalized)}
+ }
+ return result;
+}
+async function unzipEntries(buffer){
+ const bytes=new Uint8Array(buffer),view=new DataView(buffer);let eocd=-1;
+ for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65558);i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break}}
+ if(eocd<0)throw Error('El archivo comprimido no tiene una estructura válida');
+ const count=view.getUint16(eocd+10,true),centralOffset=view.getUint32(eocd+16,true),files={};let p=centralOffset;
+ for(let n=0;n<count;n++){
+  if(view.getUint32(p,true)!==0x02014b50)break;
+  const method=view.getUint16(p+10,true),csize=view.getUint32(p+20,true),nlen=view.getUint16(p+28,true),elen=view.getUint16(p+30,true),clen=view.getUint16(p+32,true),local=view.getUint32(p+42,true);
+  const name=new TextDecoder().decode(bytes.slice(p+46,p+46+nlen));const lp=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
+  const data=bytes.slice(lp,lp+csize);let raw;
+  if(method===0)raw=data;else if(method===8){if(!('DecompressionStream'in window))throw Error('Este navegador no permite descomprimir el documento.');const ds=new DecompressionStream('deflate-raw');raw=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer())}else{p+=46+nlen+elen+clen;continue}
+  files[name]=new TextDecoder().decode(raw);p+=46+nlen+elen+clen;
+ }
+ return files;
+}
+async function readXlsx(file){
+ const files=await unzipEntries(await file.arrayBuffer());
+ const shared=files['xl/sharedStrings.xml']? [...files['xl/sharedStrings.xml'].matchAll(/<si[\s\S]*?<\/si>/g)].map(m=>[...m[0].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>xmlDecode(x[1])).join('')):[];
+ const sheet=files['xl/worksheets/sheet1.xml'];if(!sheet)throw Error('No encontré una hoja de cálculo legible en el XLSX.');
+ const rows=[...sheet.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)].map(m=>{
+  const cells=[];for(const c of m[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)){
+   const ref=(c[1].match(/\br="([A-Z]+)\d+"/)||[])[1]||'A';let col=0;for(const ch of ref)col=col*26+ch.charCodeAt(0)-64;
+   const type=(c[1].match(/\bt="([^"]+)"/)||[])[1]||'',v=(c[2].match(/<v>([\s\S]*?)<\/v>/)||[])[1];
+   let value=v?xmlDecode(v):'';
+   if(type==='s')value=shared[Number(v)]??'';
+   else if(type==='inlineStr')value=[...c[2].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>xmlDecode(x[1])).join('');
+   cells[col-1]=value;
+  }return cells;
+ });
+ if(!rows.length)throw Error('La hoja Excel está vacía.');
+ const headers=rows.shift().map(x=>String(x||'').trim());
+ return rows.map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]??''])));
+}
+function xmlDecode(s){return String(s||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)))}
+async function readDocx(file){
+ const files=await unzipEntries(await file.arrayBuffer()),doc=files['word/document.xml'];if(!doc)throw Error('No encontré el contenido del documento Word.');
+ const xmlDoc=new DOMParser().parseFromString(doc,'application/xml'),ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const textOf=el=>[...el.getElementsByTagNameNS(ns,'t')].map(t=>t.textContent).join('');
+ const rows=[];
+ for(const table of [...xmlDoc.getElementsByTagNameNS(ns,'tbl')]){
+  const trs=[...table.getElementsByTagNameNS(ns,'tr')];if(!trs.length)continue;
+  const matrix=trs.map(tr=>[...tr.getElementsByTagNameNS(ns,'tc')].map(textOf));
+  if(matrix.length>1){const headers=matrix[0];for(const cells of matrix.slice(1))rows.push(Object.fromEntries(headers.map((h,i)=>[h,cells[i]||''])))}
+ }
+ if(rows.length)return rows;
+ const paragraphs=[...xmlDoc.getElementsByTagNameNS(ns,'p')].map(textOf).filter(Boolean);
+ return parseFreeText(paragraphs.join('\n\n'));
+}
+function parsePdfText(buffer){
+ const raw=new TextDecoder('latin1').decode(buffer);
+ // Extracción básica de cadenas PDF no cifradas; no interpreta OCR ni todos los filtros PDF.
+ const chunks=[];for(const m of raw.matchAll(/\(((?:\\.|[^\\)]){2,})\)\s*Tj/g))chunks.push(m[1].replace(/\\([()\\])/g,'$1').replace(/\\n/g,' '));
+ for(const m of raw.matchAll(/\[((?:.|\n)*?)\]\s*TJ/g)){for(const x of m[1].matchAll(/\(((?:\\.|[^\\)])*)\)/g))chunks.push(x[1].replace(/\\([()\\])/g,'$1'))}
+ const text=chunks.join('\n');if(text.trim().length<15)throw Error('No pude extraer texto de este PDF. Si es un escaneo o imagen, necesita OCR; esta versión todavía no procesa PDF escaneados.');
+ return parseFreeText(text);
+}
+
 init();

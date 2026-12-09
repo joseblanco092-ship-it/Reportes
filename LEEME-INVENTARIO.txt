@@ -24,3 +24,7 @@ DATOS Y PRIVACIDAD
 
 IMPORTANTE
 Esta PWA requiere publicarse bajo HTTPS (por ejemplo GitHub Pages) para poder instalarse y usar Service Worker. El contenido y los datos de la app no se envían a la nube; el hosting solo entrega los archivos estáticos de instalación.
+
+
+NUEVA FUNCIÓN: IMPORTACIÓN DE DOCUMENTOS
+Desde el apartado Inventario puedes importar archivos XLSX, DOCX, CSV y TXT. La aplicación intenta reconocer tablas y datos escritos en párrafos, muestra una vista previa y omite registros que coincidan por serial o bien nacional. Los datos se procesan en el navegador y se guardan en el almacenamiento local del dispositivo. También admite una extracción básica de texto en algunos PDF con texto seleccionable; no procesa PDF escaneados ni imágenes mediante OCR. Los archivos XLS antiguos (.xls) no están admitidos; guarda esos libros como .xlsx antes de importarlos.

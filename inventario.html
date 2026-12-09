@@ -32,6 +32,10 @@
       <div class="result-meta"><span id="resultCount">Cargando inventario…</span><button id="clearFilters" class="text-btn">Limpiar filtros</button></div>
       <div id="results" class="results" aria-live="polite"></div>
     </section>
+    <section class="tools-panel import-panel">
+      <div><h2>Importar equipos desde documentos</h2><p class="muted">Añade equipos desde Excel, Word, PDF con texto seleccionable, CSV o TXT. También reconoce información escrita en párrafos.</p></div>
+      <div class="tool-actions"><button id="importBtn" class="btn btn-primary">＋ Importar equipos</button><input id="importFile" type="file" accept=".xlsx,.docx,.csv,.txt,.pdf" hidden></div>
+    </section>
     <section class="tools-panel">
       <div><h2>Herramientas del inventario</h2><p class="muted">Los cambios se guardan en este dispositivo. Puedes respaldarlos o transferirlos.</p></div>
       <div class="tool-actions">
@@ -47,6 +51,7 @@
 <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-backdrop" data-close="detail"></div><div class="modal-card"><div class="modal-head"><div><p class="eyebrow">FICHA DEL EQUIPO</p><h2 id="detailTitle">Equipo</h2></div><button class="icon-btn" data-close="detail" aria-label="Cerrar">×</button></div><div id="detailBody" class="detail-grid"></div><div class="modal-actions"><button id="deleteBtn" class="btn btn-danger">Eliminar</button><span class="spacer"></span><button class="btn btn-outline" data-close="detail">Cerrar</button><button id="editBtn" class="btn btn-primary">Editar equipo</button></div></div></div>
 
 <div id="formModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="formTitle"><div class="modal-backdrop" data-close="form"></div><div class="modal-card form-card"><div class="modal-head"><div><p class="eyebrow">GESTIÓN DE REGISTROS</p><h2 id="formTitle">Agregar equipo</h2></div><button class="icon-btn" data-close="form" aria-label="Cerrar">×</button></div><form id="equipmentForm"><div id="formFields" class="form-grid"></div><p id="duplicateWarning" class="warning hidden"></p><div class="modal-actions"><button type="button" class="btn btn-outline" data-close="form">Cancelar</button><span class="spacer"></span><button type="submit" class="btn btn-primary">Guardar equipo</button></div></form></div></div>
+<div id="importModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="importTitle"><div class="modal-backdrop" data-close="import"></div><div class="modal-card import-card"><div class="modal-head"><div><p class="eyebrow">IMPORTACIÓN INTELIGENTE</p><h2 id="importTitle">Revisar equipos encontrados</h2></div><button class="icon-btn" data-close="import" aria-label="Cerrar">×</button></div><p id="importSummary" class="muted"></p><div id="importPreview" class="import-preview"></div><div class="modal-actions"><button class="btn btn-outline" data-close="import">Cancelar</button><span class="spacer"></span><button id="confirmImportBtn" class="btn btn-primary">Agregar seleccionados</button></div></div></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="inventario-app.js"></script>
 </body></html>
