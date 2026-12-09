@@ -1,0 +1,26 @@
+INVENTARIO ELECTROMÉDICO CHET
+Primera versión funcional · PWA local
+
+CONTENIDO
+- index.html / styles.css / app.js: aplicación.
+- inventario-inicial.json: 416 registros del Excel recibido.
+- manifest.json / sw.js: instalación PWA y caché offline.
+- icon-192.png / icon-512.png: iconos de la aplicación.
+
+INSTALACIÓN Y PUBLICACIÓN
+1. Sube TODO el contenido de esta carpeta a una carpeta/repositorio web, por ejemplo GitHub Pages.
+2. Publica el sitio con HTTPS.
+3. Abre la dirección HTTPS desde Chrome en Android o Edge/Chrome en Windows.
+4. Elige “Instalar aplicación” o “Añadir a pantalla de inicio”.
+5. Abre la app una vez con conexión para que descargue el inventario y los recursos; luego podrá abrirse sin conexión.
+
+DATOS Y PRIVACIDAD
+- Los registros se guardan en localStorage del navegador/dispositivo.
+- No hay cuentas, servidor de datos ni sincronización entre dispositivos.
+- Cada instalación tiene su propia copia del inventario.
+- Exportar Excel descarga un archivo .xlsx con los registros actuales.
+- Crear copia de seguridad descarga JSON. Restaurar reemplaza los datos locales actuales.
+- El archivo inventario-inicial.json es la semilla inicial; no se modifica cuando editas desde la app.
+
+IMPORTANTE
+Esta PWA requiere publicarse bajo HTTPS (por ejemplo GitHub Pages) para poder instalarse y usar Service Worker. El contenido y los datos de la app no se envían a la nube; el hosting solo entrega los archivos estáticos de instalación.

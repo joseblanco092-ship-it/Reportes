@@ -1,5 +1,5 @@
 // Cambiar este número en cada publicación para que los dispositivos descarguen los archivos nuevos.
-const VERSION = 'v9';
+const VERSION = 'v11';
 const CACHE = 'reportes-pwa-' + VERSION;
 const BASE = '/Reportes/';
 const ICON_V = '?v=8';
@@ -13,7 +13,13 @@ const FILES = [
   BASE + 'splash_top.png' + ICON_V,
   BASE + 'splash_bottom.png' + ICON_V,
   BASE + 'splash_logo.png' + ICON_V,
-  BASE + 'splash_loader.png' + ICON_V
+  BASE + 'splash_loader.png' + ICON_V,
+  BASE + 'inventario.html',
+  BASE + 'inventario-styles.css',
+  BASE + 'inventario-app.js',
+  BASE + 'inventario-inicial.json',
+  BASE + 'inventario-icon-192.png',
+  BASE + 'inventario-icon-512.png'
 ];
 const NETWORK_TIMEOUT = 4000; // ms de espera antes de usar la copia guardada
 

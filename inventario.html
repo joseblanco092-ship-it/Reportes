@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b4e"><meta name="description" content="Inventario local de equipos médicos de Electromedicina CHET">
+<link rel="icon" href="inventario-icon-192.png">
+<title>Inventario Electromédico CHET</title><link rel="stylesheet" href="inventario-styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand"><img src="inventario-icon-192.png" alt="CHET"><div><strong>INVENTARIO ELECTROMÉDICO</strong><span>CHET · Gestión local de equipos</span></div></div>
+    
+  </header>
+  <main>
+    <section class="hero">
+      <div><p class="eyebrow">GESTIÓN DE ACTIVOS MÉDICOS</p><h1>Inventario de equipos</h1><p class="muted">Consulta, registra y actualiza los equipos desde este dispositivo.</p></div>
+      <button id="addBtn" class="btn btn-primary"><span>＋</span> Agregar equipo</button>
+    </section>
+    <section class="stats" aria-label="Resumen">
+      <article class="stat-card"><span class="stat-icon">▦</span><div><small>Equipos registrados</small><strong id="totalCount">—</strong></div></article>
+      <article class="stat-card"><span class="stat-icon">⌖</span><div><small>Servicios</small><strong id="serviceCount">—</strong></div></article>
+      <article class="stat-card"><span class="stat-icon">◷</span><div><small>Por revisar</small><strong id="reviewCount">—</strong></div></article>
+    </section>
+    <section class="workspace">
+      <div class="section-head"><div><h2>Buscar equipos</h2><p class="muted">Busca por serial, modelo, bien nacional, marca, servicio o cualquier dato.</p></div><button id="exportBtn" class="btn btn-outline">⇩ Exportar Excel</button></div>
+      <div class="filters">
+        <label class="searchbox"><span>⌕</span><input id="searchInput" type="search" placeholder="Escribe cualquier dato del equipo…" autocomplete="off"></label>
+        <select id="serviceFilter" aria-label="Filtrar por servicio"><option value="">Todos los servicios</option></select>
+        <select id="statusFilter" aria-label="Filtrar por estatus"><option value="">Todos los estatus</option></select>
+      </div>
+      <div class="result-meta"><span id="resultCount">Cargando inventario…</span><button id="clearFilters" class="text-btn">Limpiar filtros</button></div>
+      <div id="results" class="results" aria-live="polite"></div>
+    </section>
+    <section class="tools-panel">
+      <div><h2>Herramientas del inventario</h2><p class="muted">Los cambios se guardan en este dispositivo. Puedes respaldarlos o transferirlos.</p></div>
+      <div class="tool-actions">
+        <button id="backupBtn" class="btn btn-outline">Crear copia de seguridad</button>
+        <button id="restoreBtn" class="btn btn-outline">Restaurar copia</button>
+        <input id="restoreFile" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+      </div>
+    </section>
+    <footer><span>Inventario Electromédico CHET</span><span id="storageLabel">Almacenamiento local · Sin cuenta ni nube</span></footer>
+  </main>
+</div>
+
+<div id="detailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal-backdrop" data-close="detail"></div><div class="modal-card"><div class="modal-head"><div><p class="eyebrow">FICHA DEL EQUIPO</p><h2 id="detailTitle">Equipo</h2></div><button class="icon-btn" data-close="detail" aria-label="Cerrar">×</button></div><div id="detailBody" class="detail-grid"></div><div class="modal-actions"><button id="deleteBtn" class="btn btn-danger">Eliminar</button><span class="spacer"></span><button class="btn btn-outline" data-close="detail">Cerrar</button><button id="editBtn" class="btn btn-primary">Editar equipo</button></div></div></div>
+
+<div id="formModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="formTitle"><div class="modal-backdrop" data-close="form"></div><div class="modal-card form-card"><div class="modal-head"><div><p class="eyebrow">GESTIÓN DE REGISTROS</p><h2 id="formTitle">Agregar equipo</h2></div><button class="icon-btn" data-close="form" aria-label="Cerrar">×</button></div><form id="equipmentForm"><div id="formFields" class="form-grid"></div><p id="duplicateWarning" class="warning hidden"></p><div class="modal-actions"><button type="button" class="btn btn-outline" data-close="form">Cancelar</button><span class="spacer"></span><button type="submit" class="btn btn-primary">Guardar equipo</button></div></form></div></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="inventario-app.js"></script>
+</body></html>
