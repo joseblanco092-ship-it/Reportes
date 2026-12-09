@@ -156,6 +156,11 @@
     #splash .splash-bottom { position: absolute; bottom: 0; right: 0; width: 100%; max-width: 720px; height: auto; }
     #splash .splash-logo { position: relative; width: min(88vw, 440px); height: auto; }
     #splash .splash-loader { position: relative; margin-top: clamp(4px, 1.5vh, 16px); width: clamp(56px, 16vw, 90px); height: auto; mix-blend-mode: multiply; animation: splashSpin 1s linear infinite; }
+    #splash .splash-credit {
+      position: relative; margin: 10px 0 0; padding: 0 12px;
+      color: #64748b; font-size: clamp(11px, 2.8vw, 13px);
+      font-weight: 500; letter-spacing: .035em; text-align: center;
+    }
     @keyframes splashSpin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { #splash { transition: none; } #splash .splash-loader { animation-duration: 2.5s; } }
   </style>
@@ -194,6 +199,7 @@
     <img class="splash-bottom" src="splash_bottom.png?v=8" alt="" width="638" height="284">
     <img class="splash-logo" src="splash_logo.png?v=8" alt="Reportes – Electromedicina CHET" width="595" height="446">
     <img class="splash-loader" src="splash_loader.png?v=8" alt="" width="100" height="100">
+    <p class="splash-credit">Desarrollado por: Jose Blanco</p>
   </div>
   <div class="container">
     <div class="top-bar"><button type="button" class="theme-toggle" id="openInventory">Inventario</button><button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button></div>

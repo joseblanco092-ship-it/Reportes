@@ -23,7 +23,7 @@
       <article class="stat-card"><span class="stat-icon">◷</span><div><small>Por revisar</small><strong id="reviewCount">—</strong></div></article>
     </section>
     <section class="workspace">
-      <div class="section-head"><div><h2>Buscar equipos</h2><p class="muted">Busca por serial, modelo, bien nacional, marca, servicio o cualquier dato.</p></div><button id="exportBtn" class="btn btn-outline">⇩ Exportar Excel</button></div>
+      <div class="section-head"><div><h2>Buscar equipos</h2><p class="muted">Busca por serial, modelo, bien nacional, marca, servicio o cualquier dato.</p></div><div class="section-actions"><input id="importFile" type="file" accept=".xlsx,.docx,.csv,.txt,.pdf" hidden><button id="importBtn" class="btn btn-primary"><span aria-hidden="true">＋</span> Importar documentos</button><button id="exportBtn" class="btn btn-outline">⇩ Exportar Excel</button></div></div>
       <div class="filters">
         <label class="searchbox"><span>⌕</span><input id="searchInput" type="search" placeholder="Escribe cualquier dato del equipo…" autocomplete="off"></label>
         <select id="serviceFilter" aria-label="Filtrar por servicio"><option value="">Todos los servicios</option></select>
@@ -31,10 +31,6 @@
       </div>
       <div class="result-meta"><span id="resultCount">Cargando inventario…</span><button id="clearFilters" class="text-btn">Limpiar filtros</button></div>
       <div id="results" class="results" aria-live="polite"></div>
-    </section>
-    <section class="tools-panel import-panel">
-      <div><h2>Importar equipos desde documentos</h2><p class="muted">Añade equipos desde Excel, Word, PDF con texto seleccionable, CSV o TXT. También reconoce información escrita en párrafos.</p></div>
-      <div class="tool-actions"><button id="importBtn" class="btn btn-primary">＋ Importar equipos</button><input id="importFile" type="file" accept=".xlsx,.docx,.csv,.txt,.pdf" hidden></div>
     </section>
     <section class="tools-panel">
       <div><h2>Herramientas del inventario</h2><p class="muted">Los cambios se guardan en este dispositivo. Puedes respaldarlos o transferirlos.</p></div>
