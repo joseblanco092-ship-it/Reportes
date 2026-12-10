@@ -28,7 +28,11 @@ function render(){renderFilters();$('totalCount').textContent=records.length.toL
  $('results').innerHTML=arr.slice(0,300).map(r=>{const idx=records.indexOf(r);const review=String(r['Revisión']||'').trim();return `<article class="equipment-row" data-id="${esc(r._id)}" tabindex="0" role="button" aria-label="Ver ${esc(r.Equipo||'equipo')}"><div><div class="equip-name">${esc(r['Equipo']||'Equipo sin nombre')}</div><div class="equip-sub"><span>${esc(r['Servicio']||'Sin servicio')}</span><span>${esc(r['Marca']||'Marca no indicada')} ${esc(r['Modelo']||'')}</span><span>Bien: ${esc(r['N.º de bien / nacional']||'—')}</span></div></div><div class="equip-side"><div class="serial">Serial: ${esc(r['Serial']||'—')}</div><span class="pill ${review?'review':''}">${esc(r['Estatus']||'Sin estatus')}</span></div></article>`}).join('')+(arr.length>300?'<div class="empty">Se muestran los primeros 300 resultados. Afina la búsqueda para ver otros equipos.</div>':'');
 }
 function openDetail(id){const r=records.find(x=>x._id===id);if(!r)return;selectedId=id;$('detailTitle').textContent=r.Equipo||'Equipo sin nombre';$('detailBody').innerHTML=HEADERS.map(h=>`<div class="detail-item"><small>${esc(h)}</small><strong>${esc(r[h]||'—')}</strong></div>`).join('');$('detailModal').classList.remove('hidden')}
-function closeModal(which){$(which==='detail'?'detailModal':'formModal').classList.add('hidden')}
+function closeModal(which){
+ const modalIds={detail:'detailModal',form:'formModal',import:'importModal'};
+ const modal=$(modalIds[which]);
+ if(modal)modal.classList.add('hidden');
+}
 function openForm(id=null){selectedId=id;const r=id?records.find(x=>x._id===id):{};$('formTitle').textContent=id?'Editar equipo':'Agregar equipo';$('formFields').innerHTML=EDITABLE.map((h,i)=>{const full=(i===0||i===7)?' full':'';const val=String(r?.[h]??'');return `<div class="field${full}"><label for="f${i}">${esc(h)}${i===1?' *':''}</label>${h==='Empresa / observaciones'?`<textarea id="f${i}" name="${esc(h)}">${esc(val)}</textarea>`:`<input id="f${i}" name="${esc(h)}" value="${esc(val)}" ${i===1?'required':''} ${h==='Serial'?'autocomplete="off"':''}>`}</div>`}).join('');$('duplicateWarning').classList.add('hidden');$('formModal').classList.remove('hidden')}
 function getFormData(){const o={};EDITABLE.forEach((h,i)=>o[h]=$(`f${i}`).value.trim());return o}
 function duplicateMatches(data,exceptId){const serial=norm(data.Serial),asset=norm(data['N.º de bien / nacional']);if(!serial&&!asset)return [];return records.filter(r=>r._id!==exceptId&&((serial&&norm(r.Serial)===serial)||(asset&&norm(r['N.º de bien / nacional'])===asset)))}
@@ -38,7 +42,7 @@ $('equipmentForm').addEventListener('submit',e=>{e.preventDefault();const data=g
 $('addBtn').addEventListener('click',()=>openForm());$('editBtn').addEventListener('click',()=>{closeModal('detail');openForm(selectedId)});
 $('deleteBtn').addEventListener('click',()=>{const r=records.find(x=>x._id===selectedId);if(!r)return;if(confirm(`¿Eliminar definitivamente “${r.Equipo||'este equipo'}” del inventario de este dispositivo? Se recomienda crear una copia de seguridad antes.`)){records=records.filter(x=>x._id!==selectedId);persist();closeModal('detail');toast('Registro eliminado')}});
 document.addEventListener('click',e=>{const row=e.target.closest('.equipment-row');if(row)openDetail(row.dataset.id);const close=e.target.closest('[data-close]');if(close)closeModal(close.dataset.close)});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('equipment-row')){e.preventDefault();openDetail(e.target.dataset.id)}if(e.key==='Escape'){closeModal('detail');closeModal('form')}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('equipment-row')){e.preventDefault();openDetail(e.target.dataset.id)}if(e.key==='Escape'){closeModal('detail');closeModal('form');closeModal('import')}});
 $('searchInput').addEventListener('input',render);$('serviceFilter').addEventListener('change',render);$('statusFilter').addEventListener('change',render);$('clearFilters').addEventListener('click',()=>{$('searchInput').value='';$('serviceFilter').value='';$('statusFilter').value='';render()});
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 $('backupBtn').addEventListener('click',()=>{const payload={app:'Inventario Electromédico CHET',version:1,exportedAt:new Date().toISOString(),headers:HEADERS,records};download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),`Respaldo_Inventario_CHET_${dateStamp()}.json`);toast('Copia de seguridad descargada')});
@@ -56,6 +60,53 @@ function colName(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)
 function makeSheet(){const all=[HEADERS,...records.map(r=>HEADERS.map(h=>r[h]??''))];let body='';all.forEach((row,ri)=>{const cells=row.map((v,ci)=>{const ref=colName(ci+1)+(ri+1);if(typeof v==='number'&&Number.isFinite(v))return `<c r="${ref}"><v>${v}</v></c>`;return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`}).join('');body+=`<row r="${ri+1}">${cells}</row>`});return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><sheetData>${body}</sheetData><autoFilter ref="A1:K${all.length}"/></worksheet>`}
 function exportXlsx(){const files=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],['_rels/.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Inventario consolidado" sheetId="1" r:id="rId1"/></sheets></workbook>`],['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],['xl/worksheets/sheet1.xml',makeSheet()]];download(zipStore(files),`Inventario_Electromedico_CHET_${dateStamp()}.xlsx`);toast('Excel actualizado descargado')}
 $('exportBtn').addEventListener('click',exportXlsx);
+$('dedupeBtn').addEventListener('click',removeDuplicateRecords);
+
+// -------- Limpieza rápida de equipos duplicados --------
+function removeDuplicateRecords(){
+ if(records.length<2){toast('No hay suficientes registros para revisar');return}
+ // Se consideran duplicados los registros con el mismo serial o bien nacional.
+ // Si ambos datos faltan, se compara equipo + marca + modelo + servicio.
+ const parent=records.map((_,i)=>i);
+ const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+ const unite=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a};
+ const seenSerial=new Map(),seenAsset=new Map(),seenFallback=new Map();
+ records.forEach((r,i)=>{
+  const serial=norm(r.Serial),asset=norm(r['N.º de bien / nacional']);
+  if(serial){if(seenSerial.has(serial))unite(i,seenSerial.get(serial));else seenSerial.set(serial,i)}
+  if(asset){if(seenAsset.has(asset))unite(i,seenAsset.get(asset));else seenAsset.set(asset,i)}
+  if(!serial&&!asset){
+   const key=[r.Equipo,r.Marca,r.Modelo,r.Servicio].map(norm).join('|');
+   if(key.replace(/\|/g,'').trim()){if(seenFallback.has(key))unite(i,seenFallback.get(key));else seenFallback.set(key,i)}
+  }
+ });
+ const groups=new Map();
+ records.forEach((r,i)=>{const root=find(i);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(r)});
+ const duplicates=[...groups.values()].filter(g=>g.length>1);
+ const removed=duplicates.reduce((n,g)=>n+g.length-1,0);
+ if(!removed){toast('No se encontraron equipos duplicados');return}
+ const confirmed=confirm(`Se encontraron ${duplicates.length} grupos duplicados (${removed} registros repetidos). Se conservará un solo registro por equipo y se combinarán los datos faltantes para evitar perder información.\n\n¿Continuar? Se recomienda crear primero una copia de seguridad.`);
+ if(!confirmed)return;
+ const keepIds=new Set();
+ for(const group of groups.values()){
+  if(group.length===1){keepIds.add(group[0]._id);continue}
+  // Conserva como principal el registro con más campos completos.
+  const ranked=[...group].sort((a,b)=>EDITABLE.filter(h=>String(b[h]||'').trim()).length-EDITABLE.filter(h=>String(a[h]||'').trim()).length);
+  const merged={...ranked[0]};
+  for(const h of HEADERS){
+   if(!String(merged[h]??'').trim()){
+    const source=ranked.find(r=>String(r[h]??'').trim());
+    if(source)merged[h]=source[h];
+   }
+  }
+  keepIds.add(merged._id);
+  const index=records.findIndex(r=>r._id===merged._id);
+  records[index]=merged;
+ }
+ records=records.filter(r=>keepIds.has(r._id));
+ persist();
+ toast(`Limpieza completada: se eliminaron ${removed} duplicados`);
+}
 
 // -------- Importación local de documentos (solo afecta al inventario) --------
 let pendingImports=[];
