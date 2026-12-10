@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#102b4e"><meta name="description" content="Inventario local de equipos médicos de Electromedicina CHET">
 <link rel="icon" href="inventario-icon-192.png">
 <title>Inventario Electromédico CHET</title><link rel="stylesheet" href="inventario-styles.css">
+<style>.sync-status{margin-top:7px;font-size:.78rem;color:var(--secondary);font-weight:600}</style>
 </head>
 <body>
 <div class="app-shell">
@@ -14,7 +15,7 @@
   </header>
   <main>
     <section class="hero">
-      <div><p class="eyebrow">GESTIÓN DE ACTIVOS MÉDICOS</p><h1>Inventario de equipos</h1><p class="muted">Consulta, registra y actualiza los equipos desde este dispositivo.</p></div>
+      <div><p class="eyebrow">GESTIÓN DE ACTIVOS MÉDICOS</p><h1>Inventario de equipos</h1><p class="muted">Consulta, registra y actualiza los equipos desde este dispositivo.</p><p id="syncStatus" class="sync-status" role="status">Conectando con la base central…</p></div>
       <button id="addBtn" class="btn btn-primary"><span>＋</span> Agregar equipo</button>
     </section>
     <section class="stats" aria-label="Resumen">
@@ -33,14 +34,14 @@
       <div id="results" class="results" aria-live="polite"></div>
     </section>
     <section class="tools-panel">
-      <div><h2>Herramientas del inventario</h2><p class="muted">Los cambios se guardan en este dispositivo. Puedes respaldarlos o transferirlos.</p></div>
+      <div><h2>Herramientas del inventario</h2><p class="muted">Los cambios se guardan en este dispositivo y se sincronizan con la base central cuando hay conexión.</p></div>
       <div class="tool-actions">
         <button id="backupBtn" class="btn btn-outline">Crear copia de seguridad</button>
         <button id="restoreBtn" class="btn btn-outline">Restaurar copia</button>
         <input id="restoreFile" type="file" accept=".json,.csv,application/json,text/csv" hidden>
       </div>
     </section>
-    <footer><span>Inventario Electromédico CHET</span><span id="storageLabel">Almacenamiento local · Sin cuenta ni nube</span></footer>
+    <footer><span>Inventario Electromédico CHET</span><span id="storageLabel">Almacenamiento local + sincronización central</span></footer>
   </main>
 </div>
 

@@ -1,21 +1,70 @@
 'use strict';
 const DATA_KEY='inventario_chet_records_v1';
+const SYNC_URL='https://chetia.joseblanco092.workers.dev/inventario';
+const SYNC_META_KEY='inventario_chet_sync_meta_v1';
 const HEADERS=['Servicio','Equipo','Marca','Modelo','Serial','N.º de bien / nacional','Estatus','Empresa / observaciones','Hoja de origen','Fila de origen','Revisión'];
 const EDITABLE=HEADERS.slice(0,8);
 let records=[], selectedId=null;
+let inventorySha=null, syncBusy=false, syncAgain=false, syncReady=false;
+let lastSyncMessage='Sincronización pendiente';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const uid=()=>`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`;
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2800)}
-function persist(){localStorage.setItem(DATA_KEY,JSON.stringify(records));render()}
+function persist(){localStorage.setItem(DATA_KEY,JSON.stringify(records));render();if(syncReady)syncInventory()}
+function recordKey(r){
+ const serial=norm(r.Serial), asset=norm(r['N.º de bien / nacional']);
+ if(serial)return 'serial:'+serial; if(asset)return 'bien:'+asset;
+ return 'datos:'+[r.Servicio,r.Equipo,r.Marca,r.Modelo].map(norm).join('|');
+}
+function touchRecord(r){r._syncUpdatedAt=Date.now();return r}
+function mergeInventories(localRows,remoteRows){
+ const map=new Map();
+ for(const r of remoteRows||[]){if(!r||typeof r!=='object')continue;const k=recordKey(r);const old=map.get(k);if(!old||Number(r._syncUpdatedAt||0)>=Number(old._syncUpdatedAt||0))map.set(k,{...r,_id:r._id||uid()});}
+ for(const r of localRows||[]){if(!r||typeof r!=='object')continue;const k=recordKey(r);const old=map.get(k);if(!old||Number(r._syncUpdatedAt||0)>Number(old._syncUpdatedAt||0))map.set(k,{...r,_id:r._id||uid()});}
+ return [...map.values()];
+}
+async function syncInventory(){
+ if(!navigator.onLine){setSyncStatus('Sin conexión · cambios guardados en este teléfono');return}
+ if(syncBusy){syncAgain=true;return}
+ syncBusy=true;setSyncStatus('Sincronizando…');
+ try{
+  let completed=false;
+  for(let attempt=0;attempt<4&&!completed;attempt++){
+   const response=await fetch(SYNC_URL,{method:'GET',cache:'no-store'});
+   const remote=await response.json();
+   if(!response.ok||!remote.ok)throw new Error(remote.error||'No se pudo leer el inventario central');
+   inventorySha=remote.sha;
+   const before=JSON.stringify(remote.equipos||[]);
+   const merged=mergeInventories(records,remote.equipos||[]);
+   const mergedRemote=mergeInventories(remote.equipos||[],merged);
+   records=mergedRemote;localStorage.setItem(DATA_KEY,JSON.stringify(records));render();
+   const outgoing=JSON.stringify(records);
+   if(outgoing===before){completed=true;break}
+   const put=await fetch(SYNC_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha:inventorySha,equipos:records})});
+   const saved=await put.json();
+   if(put.status===409){inventorySha=null;continue}
+   if(!put.ok||!saved.ok)throw new Error(saved.error||'No se pudo guardar el inventario central');
+   inventorySha=saved.sha;completed=true;
+  }
+  if(!completed)throw new Error('El inventario cambió varias veces. Vuelve a sincronizar.');
+  syncReady=true;lastSyncMessage='Sincronizado con la base central';setSyncStatus(lastSyncMessage);
+ }catch(err){console.error('Sincronización:',err);setSyncStatus('Sin sincronizar · '+(err.message||'error de conexión'));}
+ finally{syncBusy=false;if(syncAgain){syncAgain=false;syncInventory()}}
+}
+function setSyncStatus(message){lastSyncMessage=message;const el=$('syncStatus');if(el)el.textContent=message}
+window.addEventListener('online',()=>syncInventory());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&syncReady)syncInventory()});
 async function init(){
   try{
     const saved=localStorage.getItem(DATA_KEY);
     if(saved){records=JSON.parse(saved)}else{const r=await fetch('./inventario-inicial.json');if(!r.ok)throw Error('No se pudo cargar el inventario inicial');records=await r.json();localStorage.setItem(DATA_KEY,JSON.stringify(records))}
-    records=records.map(r=>({...r,_id:r._id||uid()}));
-    if(!localStorage.getItem(DATA_KEY))localStorage.setItem(DATA_KEY,JSON.stringify(records));
+    records=records.map(r=>({...r,_id:r._id||uid(),_syncUpdatedAt:r._syncUpdatedAt||1}));
+    localStorage.setItem(DATA_KEY,JSON.stringify(records));
     render();
+    await syncInventory();
+    syncReady=true;
   }catch(e){$('results').innerHTML='<div class="empty">No se pudo cargar el inventario. Abre la aplicación desde su dirección HTTPS y vuelve a intentarlo.</div>';console.error(e)}
 }
 function services(){return [...new Set(records.map(r=>String(r['Servicio']||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'))}
@@ -37,7 +86,7 @@ function openForm(id=null){selectedId=id;const r=id?records.find(x=>x._id===id):
 function getFormData(){const o={};EDITABLE.forEach((h,i)=>o[h]=$(`f${i}`).value.trim());return o}
 function duplicateMatches(data,exceptId){const serial=norm(data.Serial),asset=norm(data['N.º de bien / nacional']);if(!serial&&!asset)return [];return records.filter(r=>r._id!==exceptId&&((serial&&norm(r.Serial)===serial)||(asset&&norm(r['N.º de bien / nacional'])===asset)))}
 $('equipmentForm').addEventListener('submit',e=>{e.preventDefault();const data=getFormData();const dup=duplicateMatches(data,selectedId);if(dup.length){const details=dup.slice(0,4).map(r=>`${r.Equipo||'Equipo'} (Serial ${r.Serial||'—'}, bien ${r['N.º de bien / nacional']||'—'})`).join('; ');const proceed=confirm(`Atención: coincide el serial o el bien nacional con otro registro:\n${details}\n\n¿Deseas guardar de todas formas?`);if(!proceed)return}
- if(selectedId){const i=records.findIndex(r=>r._id===selectedId);records[i]={...records[i],...data};toast('Equipo actualizado correctamente')}else{records.unshift({...Object.fromEntries(HEADERS.map(h=>[h,''])),...data,'Hoja de origen':'Registro en aplicación','Fila de origen':'','Revisión':'',_id:uid()});toast('Equipo agregado al inventario')}
+ if(selectedId){const i=records.findIndex(r=>r._id===selectedId);records[i]=touchRecord({...records[i],...data});toast('Equipo actualizado correctamente')}else{records.unshift(touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,''])),...data,'Hoja de origen':'Registro en aplicación','Fila de origen':'','Revisión':'',_id:uid()}));toast('Equipo agregado al inventario')}
  persist();closeModal('form');if(selectedId)openDetail(selectedId);});
 $('addBtn').addEventListener('click',()=>openForm());$('editBtn').addEventListener('click',()=>{closeModal('detail');openForm(selectedId)});
 $('deleteBtn').addEventListener('click',()=>{const r=records.find(x=>x._id===selectedId);if(!r)return;if(confirm(`¿Eliminar definitivamente “${r.Equipo||'este equipo'}” del inventario de este dispositivo? Se recomienda crear una copia de seguridad antes.`)){records=records.filter(x=>x._id!==selectedId);persist();closeModal('detail');toast('Registro eliminado')}});
@@ -46,7 +95,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 $('searchInput').addEventListener('input',render);$('serviceFilter').addEventListener('change',render);$('statusFilter').addEventListener('change',render);$('clearFilters').addEventListener('click',()=>{$('searchInput').value='';$('serviceFilter').value='';$('statusFilter').value='';render()});
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 $('backupBtn').addEventListener('click',()=>{const payload={app:'Inventario Electromédico CHET',version:1,exportedAt:new Date().toISOString(),headers:HEADERS,records};download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),`Respaldo_Inventario_CHET_${dateStamp()}.json`);toast('Copia de seguridad descargada')});
-$('restoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const text=await file.text();let incoming;if(file.name.toLowerCase().endsWith('.csv'))incoming=parseCSV(text);else{const parsed=JSON.parse(text);incoming=Array.isArray(parsed)?parsed:parsed.records}if(!Array.isArray(incoming)||!incoming.length)throw Error('El archivo no contiene registros reconocibles');if(!confirm(`Se encontraron ${incoming.length} registros. Restaurar reemplazará el inventario actual de este dispositivo. ¿Continuar?`))return;records=incoming.map(r=>({...Object.fromEntries(HEADERS.map(h=>[h,r[h]??''])),...r,_id:r._id||uid()}));persist();toast(`Inventario restaurado: ${records.length} equipos`)}catch(err){alert('No se pudo restaurar el archivo: '+err.message)}finally{e.target.value=''}});
+$('restoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const text=await file.text();let incoming;if(file.name.toLowerCase().endsWith('.csv'))incoming=parseCSV(text);else{const parsed=JSON.parse(text);incoming=Array.isArray(parsed)?parsed:parsed.records}if(!Array.isArray(incoming)||!incoming.length)throw Error('El archivo no contiene registros reconocibles');if(!confirm(`Se encontraron ${incoming.length} registros. Restaurar reemplazará el inventario actual de este dispositivo. ¿Continuar?`))return;records=incoming.map(r=>touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,r[h]??''])),...r,_id:r._id||uid()}));persist();toast(`Inventario restaurado: ${records.length} equipos`)}catch(err){alert('No se pudo restaurar el archivo: '+err.message)}finally{e.target.value=''}});
 function dateStamp(){return new Date().toISOString().slice(0,10)}
 function parseCSV(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++}else if(c==='"'){quoted=!quoted}else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(x=>x!==''))rows.push(row);const hs=rows.shift().map(x=>x.replace(/^\uFEFF/,''));return rows.map(a=>Object.fromEntries(hs.map((h,i)=>[h,a[i]??''])))}
 
@@ -104,6 +153,7 @@ function removeDuplicateRecords(){
   records[index]=merged;
  }
  records=records.filter(r=>keepIds.has(r._id));
+ records.forEach(touchRecord);
  persist();
  toast(`Limpieza completada: se eliminaron ${removed} duplicados`);
 }
@@ -146,8 +196,8 @@ $('confirmImportBtn').addEventListener('click',()=>{
  for(const i of indexes){const r=pendingImports[i];if(!r)continue;
   // La verificación se repite al confirmar, por si ya se añadió durante la revisión.
   if(duplicateMatches(r).length){skipped++;continue}
-  records.unshift({...Object.fromEntries(HEADERS.map(h=>[h,''])),...Object.fromEntries(EDITABLE.map(h=>[h,r[h]||''])),
-   'Hoja de origen':'Importación de documento','Fila de origen':'','Revisión':'Importado; verificar datos',_id:uid()});added++;
+  records.unshift(touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,''])),...Object.fromEntries(EDITABLE.map(h=>[h,r[h]||''])),
+   'Hoja de origen':'Importación de documento','Fila de origen':'','Revisión':'Importado; verificar datos',_id:uid()}));added++;
  }
  persist();$('importModal').classList.add('hidden');pendingImports=[];
  toast(`Importados ${added} equipos${skipped?`; omitidos ${skipped} duplicados`:''}`);
