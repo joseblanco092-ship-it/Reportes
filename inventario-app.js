@@ -22,11 +22,14 @@ function recordKey(r){
 function touchRecord(r){r._syncUpdatedAt=Date.now();return r}
 function mergeInventories(localRows,remoteRows){
  const map=new Map();
- for(const r of [...(remoteRows||[]),...(localRows||[])]){
-  if(!r||typeof r!=='object')continue;
-  const k=recordKey(r),old=map.get(k);
+ for(const source of [...(remoteRows||[]),...(localRows||[])]){
+  if(!source||typeof source!=='object')continue;
+  // La sincronización debe identificar cada fila por su ID, no por serial/bien
+  // nacional: pueden existir duplicados que deben poder eliminarse por separado.
+  const r={...source,_id:source._id||uid()};
+  const k='id:'+r._id,old=map.get(k);
   const newer=Number(r._syncUpdatedAt||0),older=Number(old?._syncUpdatedAt||0);
-  if(!old||newer>older||(newer===older&&r._deleted&&!old._deleted))map.set(k,{...r,_id:r._id||old?._id||uid()});
+  if(!old||newer>older||(newer===older&&r._deleted&&!old._deleted))map.set(k,r);
  }
  return [...map.values()];
 }
@@ -167,10 +170,17 @@ function removeDuplicateRecords(){
   const index=records.findIndex(r=>r._id===merged._id);
   records[index]=merged;
  }
+ const stamp=Date.now();
+ const removedRows=records.filter(r=>!keepIds.has(r._id));
+ // Registrar cada duplicado eliminado como tombstone para que GitHub y los
+ // demás teléfonos no lo vuelvan a incorporar durante la siguiente mezcla.
+ const removedIds=new Set(removedRows.map(r=>r._id));
+ deletedRecords=deletedRecords.filter(r=>!removedIds.has(r._id));
+ deletedRecords.push(...removedRows.map(r=>({...r,_deleted:true,_syncUpdatedAt:stamp})));
  records=records.filter(r=>keepIds.has(r._id));
- records.forEach(touchRecord);
+ records.forEach(r=>{r._syncUpdatedAt=stamp});
  persist();
- toast(`Limpieza completada: se eliminaron ${removed} duplicados`);
+ toast(`Limpieza completada: se eliminaron ${removed} duplicados; sincronizando con la base central`);
 }
 
 // -------- Importación local de documentos (solo afecta al inventario) --------
