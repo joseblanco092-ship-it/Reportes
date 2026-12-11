@@ -2,7 +2,7 @@
 const DATA_KEY='inventario_chet_records_v1';
 const DELETED_KEY='inventario_chet_deleted_v1';
 const SYNC_URL='https://chetia.joseblanco092.workers.dev/inventario';
-const SYNC_META_KEY='inventario_chet_sync_meta_v4';
+const SYNC_META_KEY='inventario_chet_sync_meta_v5';
 const LEGACY_PENDING_KEY='inventario_chet_local_pre_migracion_v1';
 const PENDING_LOCAL_KEY='inventario_chet_local_pre_migracion_v1';
 const CATALOG_ID='__chet_catalogo_servicios_v1__';
@@ -109,8 +109,10 @@ function mergeInventories(localRows,remoteRows){
   if(!source||typeof source!=='object')continue;
   const r={...source,_id:source._id||uid()},old=map.get(r._id);
   if(!old){map.set(r._id,r);continue}
-  if(old._deleted&&!r._deleted)continue;
-  if(r._deleted&&!old._deleted){map.set(r._id,r);continue}
+  // Las marcas antiguas de limpieza/duplicados NO pueden borrar un equipo activo.
+  // Solo una eliminación explícita del usuario tiene prioridad sobre el mismo ID.
+  if(old._deleted&&!r._deleted){if(old._deletedReason==='user-delete')continue;map.set(r._id,r);continue}
+  if(r._deleted&&!old._deleted){if(r._deletedReason==='user-delete'){map.set(r._id,r)}continue}
   if(Boolean(old._deleted)!==Boolean(r._deleted))continue;
   if(!r._deleted){
    const preferred=Number(r._syncUpdatedAt||0)>Number(old._syncUpdatedAt||0)?r:old;
@@ -123,7 +125,9 @@ function mergeInventories(localRows,remoteRows){
  let active=rows.filter(r=>r&&!r._deleted&&r._metaType!=='serviceCatalog'&&r._id!==CATALOG_ID);
  const catalog=rows.filter(r=>r&&(r._metaType==='serviceCatalog'||r._id===CATALOG_ID));
  // Las bajas previas bloquean la reaparición de copias antiguas con otro ID.
- active=active.filter(r=>!tombstones.some(t=>sameEquipment(t,r)&&t._id!==r._id&&t._duplicateOfId!==r._id));
+ // Solo eliminaciones explícitas del usuario bloquean la reaparición por identidad.
+ // Tombstones históricos de limpieza automática no son prueba de que el equipo se borró.
+ active=active.filter(r=>!tombstones.some(t=>t._deletedReason==='user-delete'&&sameEquipment(t,r)&&t._id!==r._id&&t._duplicateOfId!==r._id));
  // Dedupe por identidad física, no por ID local. Se conserva preferentemente la fila central.
  const kept=[],generatedTombstones=[];
  for(const row of active){
@@ -183,7 +187,7 @@ function mergeFirstMigration(remoteRows,localSnapshot){
    continue;
   }
   if(matches.length>1){ambiguous++;pendingReview.push(row);continue}
-  if(key&&deleted.some(t=>sameEquipment(t,row)))continue;
+  if(key&&deleted.some(t=>t._deletedReason==='user-delete'&&sameEquipment(t,row)))continue;
   // Sin serial ni bien nacional se usa un ID determinista derivado de todos los campos
   // de origen. Así la misma fila importada en distintos teléfonos no se vuelve a crear.
   const copy={...row,_id:key?uid():(stableLegacyId(row)||uid()),_syncUpdatedAt:Date.now()};
@@ -230,6 +234,12 @@ async function syncInventory(){
     try{const p=JSON.parse(localStorage.getItem(LEGACY_PENDING_KEY)||'null');if(p&&Array.isArray(p.records))legacy=p}catch{}
     const current={records:[...records],deletedRecords:[...deletedRecords],services:[...serviceCatalog]};
     const snapshot={records:[...(legacy.records||[]),...(current.records||[])],deletedRecords:[...(legacy.deletedRecords||[]),...(current.deletedRecords||[])],services:[...(legacy.services||[]),...(current.services||[])]};
+    // Recuperación única: repone los 386 equipos del respaldo previo a v22.
+    // El archivo contiene solo equipos activos; no importa las 1.336 marcas antiguas.
+    try{
+     const recoveryResponse=await fetch('./respaldo-recuperacion-v23.json',{cache:'no-store'});
+     if(recoveryResponse.ok){const recovery=await recoveryResponse.json();if(Array.isArray(recovery.records))snapshot.records=[...recovery.records,...snapshot.records];}
+    }catch(recoveryError){console.warn('No se pudo cargar el respaldo de recuperación v23:',recoveryError)}
     const migrated=mergeFirstMigration(remoteRows,snapshot);
     mergedRemote=migrated.rows;
     setSyncStatus(`Migrando datos locales: ${migrated.stats.added} nuevos, ${migrated.stats.completed} completados, ${migrated.stats.matched} existentes${migrated.stats.ambiguous?' · '+migrated.stats.ambiguous+' pendientes de revisión':''}…`);
@@ -239,7 +249,7 @@ async function syncInventory(){
     if(put.status===409){inventorySha=null;continue}
     if(!put.ok||!saved.ok)throw new Error(saved.error||'No se pudo guardar la migración en GitHub');
     inventorySha=saved.sha;
-    localStorage.setItem(SYNC_META_KEY,'automatic-local-migration-v4');
+    localStorage.setItem(SYNC_META_KEY,'automatic-local-migration-v5');
     if(migrated.pendingReview&&migrated.pendingReview.length){
      localStorage.setItem(LEGACY_PENDING_KEY,JSON.stringify({records:migrated.pendingReview,deletedRecords:[],services:snapshot.services||[],needsReview:true,savedAt:Date.now()}));
     }else localStorage.removeItem(LEGACY_PENDING_KEY);
@@ -249,7 +259,7 @@ async function syncInventory(){
     mergedRemote=mergeInventories(syncRows(),remoteRows);
     const before=JSON.stringify(remoteRows),outgoing=JSON.stringify(mergedRemote);
     if(outgoing!==before){const put=await fetch(SYNC_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha:inventorySha,equipos:mergedRemote})});const saved=await put.json();if(put.status===409){inventorySha=null;continue}if(!put.ok||!saved.ok)throw new Error(saved.error||'No se pudo guardar el inventario central');inventorySha=saved.sha;}
-    localStorage.setItem(SYNC_META_KEY,'automatic-local-migration-v4');applySyncedRows(mergedRemote);render();completed=true;
+    localStorage.setItem(SYNC_META_KEY,'automatic-local-migration-v5');applySyncedRows(mergedRemote);render();completed=true;
    }else{
     mergedRemote=mergeInventories(syncRows(),remoteRows);
     const before=JSON.stringify(remoteRows),outgoing=JSON.stringify(mergedRemote);
