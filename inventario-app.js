@@ -18,7 +18,9 @@ const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const uid=()=>`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`;
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2800)}
 function canonicalService(raw){
- const n=norm(raw).replace(/^equipos( medicos)?( de)?\s+/,'').replace(/^equipos\s+/,'').trim();
+ let n=norm(raw).replace(/^equipos( medicos)?( de)?\s+/,'').replace(/^equipos\s+/,'').trim();
+ // Evita que los prefijos repetidos "de" contaminen el catalogo de servicios.
+ n=n.replace(/^quirofano(?:\s+de)+\s*/, 'quirofano ');
  const map={
   'uci':'UCI Adultos','uci adulto':'UCI Adultos','uci adultos':'UCI Adultos','u c i adulto':'UCI Adultos','u c i adultos':'UCI Adultos','equipos de uci':'UCI Adultos','equipos de u c i adulto':'UCI Adultos',
   'uci pediatrico':'UCI Pediátrico','uci pediatrica':'UCI Pediátrico','uci pediatrico':'UCI Pediátrico',
