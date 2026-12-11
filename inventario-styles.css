@@ -11,3 +11,4 @@
 .import-badge{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:3px 8px;background:#fff0ce;color:#805400;margin-left:6px}
 .import-empty{padding:18px;border:1px dashed #b8c7d8;border-radius:12px;color:#5d6c7d}
 @media(max-width:600px){.import-panel .tool-actions{width:100%}.import-panel .tool-actions button{width:100%}.import-card{padding:16px}}
+.services-list{display:grid;gap:8px;max-height:55vh;overflow:auto;margin:14px 0}.service-admin-row{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--border,#d8dee8);border-radius:10px}.service-admin-row span{flex:1;font-weight:600}.service-admin-row .btn{padding:7px 10px;font-size:.78rem}.service-admin-row .btn-danger{background:#b42318;color:#fff;border:0}.tools-panel .tool-actions{display:flex;flex-wrap:wrap;gap:8px}

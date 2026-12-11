@@ -10,7 +10,7 @@
 <body>
 <div class="app-shell">
   <header class="topbar">
-    <div class="brand"><img src="inventario-icon-192.png" alt="CHET"><div><strong>INVENTARIO ELECTROMÉDICO</strong><span>CHET · Gestión local de equipos</span></div></div>
+    <div class="brand"><img src="inventario-icon-192.png" alt="CHET"><div><strong>INVENTARIO ELECTROMÉDICO</strong><span>CHET · Gestión sincronizada de equipos</span></div></div>
     
   </header>
   <main>
@@ -24,7 +24,7 @@
       <article class="stat-card"><span class="stat-icon">◷</span><div><small>Por revisar</small><strong id="reviewCount">—</strong></div></article>
     </section>
     <section class="workspace">
-      <div class="section-head"><div><h2>Buscar equipos</h2><p class="muted">Busca por serial, modelo, bien nacional, marca, servicio o cualquier dato.</p></div><div class="section-actions"><input id="importFile" type="file" accept=".xlsx,.docx,.csv,.txt,.pdf" hidden><button id="importBtn" class="btn btn-primary"><span aria-hidden="true">＋</span> Importar documentos</button><button id="dedupeBtn" class="btn btn-outline">Eliminar duplicados</button><button id="exportBtn" class="btn btn-outline">⇩ Exportar Excel</button></div></div>
+      <div class="section-head"><div><h2>Buscar equipos</h2><p class="muted">Busca por serial, modelo, bien nacional, marca, servicio o cualquier dato.</p></div><div class="section-actions"><input id="importFile" type="file" accept=".xlsx,.docx,.csv,.txt,.pdf" hidden><button id="importBtn" class="btn btn-primary"><span aria-hidden="true">＋</span> Importar documentos</button><button id="dedupeBtn" class="btn btn-outline">Eliminar duplicados</button><button id="manageServicesBtn" class="btn btn-outline">Administrar servicios</button><button id="exportBtn" class="btn btn-outline">⇩ Exportar Excel</button></div></div>
       <div class="filters">
         <label class="searchbox"><span>⌕</span><input id="searchInput" type="search" placeholder="Escribe cualquier dato del equipo…" autocomplete="off"></label>
         <select id="serviceFilter" aria-label="Filtrar por servicio"><option value="">Todos los servicios</option></select>
@@ -41,7 +41,7 @@
         <input id="restoreFile" type="file" accept=".json,.csv,application/json,text/csv" hidden>
       </div>
     </section>
-    <footer><span>Inventario Electromédico CHET</span><span id="storageLabel">Almacenamiento local + sincronización central</span></footer>
+    <footer><span>Inventario Electromédico CHET</span><span id="storageLabel">GitHub como base principal · caché local</span></footer>
   </main>
 </div>
 
@@ -49,6 +49,7 @@
 
 <div id="formModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="formTitle"><div class="modal-backdrop" data-close="form"></div><div class="modal-card form-card"><div class="modal-head"><div><p class="eyebrow">GESTIÓN DE REGISTROS</p><h2 id="formTitle">Agregar equipo</h2></div><button class="icon-btn" data-close="form" aria-label="Cerrar">×</button></div><form id="equipmentForm"><div id="formFields" class="form-grid"></div><p id="duplicateWarning" class="warning hidden"></p><div class="modal-actions"><button type="button" class="btn btn-outline" data-close="form">Cancelar</button><span class="spacer"></span><button type="submit" class="btn btn-primary">Guardar equipo</button></div></form></div></div>
 <div id="importModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="importTitle"><div class="modal-backdrop" data-close="import"></div><div class="modal-card import-card"><div class="modal-head"><div><p class="eyebrow">IMPORTACIÓN INTELIGENTE</p><h2 id="importTitle">Revisar equipos encontrados</h2></div><button class="icon-btn" data-close="import" aria-label="Cerrar">×</button></div><p id="importSummary" class="muted"></p><div id="importPreview" class="import-preview"></div><div class="modal-actions"><button class="btn btn-outline" data-close="import">Cancelar</button><span class="spacer"></span><button id="confirmImportBtn" class="btn btn-primary">Agregar seleccionados</button></div></div></div>
+<div id="servicesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="servicesTitle"><div class="modal-backdrop" data-close="services"></div><div class="modal-card"><div class="modal-head"><div><p class="eyebrow">CATÁLOGO CENTRAL</p><h2 id="servicesTitle">Administrar servicios</h2></div><button class="icon-btn" data-close="services" aria-label="Cerrar">×</button></div><p class="muted">Los servicios se sincronizan con GitHub para todos los teléfonos.</p><div id="servicesList" class="services-list"></div><div class="modal-actions"><button id="addServiceBtn" class="btn btn-primary">＋ Agregar servicio</button><span class="spacer"></span><button class="btn btn-outline" data-close="services">Cerrar</button></div></div></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="inventario-app.js"></script>
 </body></html>

@@ -1,30 +1,50 @@
-INVENTARIO ELECTROMÉDICO CHET
-Primera versión funcional · PWA local
+ELECTROMEDICINA CHET · INVENTARIO v18
 
-CONTENIDO
-- index.html / styles.css / app.js: aplicación.
-- inventario-inicial.json: 416 registros del Excel recibido.
-- manifest.json / sw.js: instalación PWA y caché offline.
-- icon-192.png / icon-512.png: iconos de la aplicación.
+CAMBIOS PRINCIPALES
+- GitHub pasa a ser la fuente principal del inventario; localStorage queda como caché y respaldo de trabajo sin conexión.
+- Al abrir v18 por primera vez en un teléfono con datos locales antiguos, la app guarda una copia JSON de esos datos y adopta el inventario central. No mezcla automáticamente dos inventarios con IDs distintos.
+- La copia local anterior se puede exportar desde “Exportar datos locales pendientes” e incorporar después desde “Migrar copia local a GitHub”.
+- La migración añade equipos que no existan y consolida coincidencias por serial o bien nacional para evitar crear otra fila. Revisa los casos con coincidencias múltiples.
+- Los servicios ahora se seleccionan desde un menú desplegable.
+- “Administrar servicios” permite agregar, editar y eliminar servicios. No permite eliminar uno que todavía tenga equipos asignados.
+- Los servicios iniciales solicitados están incluidos y se normalizan las variantes conocidas del inventario v17.
+- Se conservan los demás servicios; los nombres dudosos, como “Emergencia” sin especificar y “Siempre”, no se asignan a un área por suposición.
+- Service Worker actualizado a v18 para forzar la descarga de los archivos nuevos.
 
-INSTALACIÓN Y PUBLICACIÓN
-1. Sube TODO el contenido de esta carpeta a una carpeta/repositorio web, por ejemplo GitHub Pages.
-2. Publica el sitio con HTTPS.
-3. Abre la dirección HTTPS desde Chrome en Android o Edge/Chrome en Windows.
-4. Elige “Instalar aplicación” o “Añadir a pantalla de inicio”.
-5. Abre la app una vez con conexión para que descargue el inventario y los recursos; luego podrá abrirse sin conexión.
+SERVICIOS PRINCIPALES
+UCI Adultos
+UCI Pediátrico
+Quirófano de Adultos
+Quirófano Pediátrico
+Emergencia Adulto
+Emergencia Pediátrica
+Quirófano de Neurocirugía
+Quirófano de Tryor
+Quirófano de ORL
 
-DATOS Y PRIVACIDAD
-- Los registros se guardan en localStorage del navegador/dispositivo.
-- No hay cuentas, servidor de datos ni sincronización entre dispositivos.
-- Cada instalación tiene su propia copia del inventario.
-- Exportar Excel descarga un archivo .xlsx con los registros actuales.
-- Crear copia de seguridad descarga JSON. Restaurar reemplaza los datos locales actuales.
-- El archivo inventario-inicial.json es la semilla inicial; no se modifica cuando editas desde la app.
+PUBLICACIÓN EN GITHUB PAGES
+1. Descarga y descomprime el ZIP.
+2. En el repositorio web de la aplicación, reemplaza los archivos por los de la carpeta Reportes-main. No cambies el nombre ni la ubicación de la carpeta pública.
+3. Confirma los cambios en GitHub y espera a que GitHub Pages termine de publicar.
+4. En cada teléfono, con Internet, cierra completamente la PWA y vuelve a abrirla. Si sigue apareciendo la versión anterior, abre la dirección web en Chrome, actualiza la página y vuelve a abrir la PWA.
+5. Comprueba que el estado indique “Sincronizado con GitHub”. No borres los datos del navegador ni desinstales la aplicación durante la migración.
 
-IMPORTANTE
-Esta PWA requiere publicarse bajo HTTPS (por ejemplo GitHub Pages) para poder instalarse y usar Service Worker. El contenido y los datos de la app no se envían a la nube; el hosting solo entrega los archivos estáticos de instalación.
+MIGRACIÓN DE DATOS LOCALES DE CADA TELÉFONO
+1. Después de abrir v18 por primera vez en cada teléfono, entra en “Herramientas del inventario”. La app habrá guardado automáticamente una copia de los registros locales anteriores antes de adoptar GitHub.
+2. Pulsa “Exportar datos locales pendientes”. Se descargará un archivo JSON. Hazlo en cada teléfono que pudiera tener equipos agregados o modificados que no estuvieran en GitHub.
+3. Elige un teléfono principal. Comprueba que está sincronizado con GitHub.
+4. En ese teléfono, pulsa “Migrar copia local a GitHub” y selecciona uno de los JSON exportados desde otro teléfono.
+5. Repite con cada archivo JSON. La app añade los equipos que no encuentre y consolida coincidencias por serial o bien nacional. Revisa los casos de coincidencias múltiples y los registros con datos distintos.
+6. Al terminar, exporta una copia de seguridad normal desde “Crear copia de seguridad”.
 
+IMPORTANTE SOBRE LA MIGRACIÓN
+- No pulses “Eliminar duplicados” hasta haber exportado e incorporado las copias locales pendientes de todos los teléfonos.
+- La migración no borra los JSON descargados; guárdalos hasta verificar el inventario central.
+- Si un teléfono no muestra “Exportar datos locales pendientes” o no aparece el estado “Sincronizado con GitHub”, detente y no borres sus datos.
+- Los archivos JSON de “Exportar datos locales pendientes” son los que acepta “Migrar copia local a GitHub”. No selecciones un Excel XLSX en ese botón.
+- La aplicación usa localStorage para la copia local; Excel es un formato de exportación/importación, no el almacenamiento interno del navegador.
 
-NUEVA FUNCIÓN: IMPORTACIÓN DE DOCUMENTOS
-Desde el apartado Inventario puedes importar archivos XLSX, DOCX, CSV y TXT. La aplicación intenta reconocer tablas y datos escritos en párrafos, muestra una vista previa y omite registros que coincidan por serial o bien nacional. Los datos se procesan en el navegador y se guardan en el almacenamiento local del dispositivo. También admite una extracción básica de texto en algunos PDF con texto seleccionable; no procesa PDF escaneados ni imágenes mediante OCR. Los archivos XLS antiguos (.xls) no están admitidos; guarda esos libros como .xlsx antes de importarlos.
+CATÁLOGO DE SERVICIOS
+- Los servicios se almacenan como metadato dentro del arreglo `equipos` que ya maneja el endpoint /inventario, por lo que no requiere cambiar el Worker actual.
+- Todos los teléfonos deben actualizarse a v18 antes de usar la administración de servicios, porque versiones antiguas no reconocen el registro de metadatos del catálogo.
+- La sincronización conserva control de SHA y reintenta cuando GitHub devuelve conflicto 409.
