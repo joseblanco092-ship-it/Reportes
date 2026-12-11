@@ -58,15 +58,32 @@ function touchRecord(r){r._syncUpdatedAt=Date.now();return r}
 function catalogRow(){return {_id:CATALOG_ID,_metaType:'serviceCatalog',servicios:serviceCatalog,_syncUpdatedAt:catalogUpdatedAt}}
 function syncRows(){return [...records,...deletedRecords,catalogRow()]}
 function mergeInventories(localRows,remoteRows){
- // En la sincronización normal, los IDs y las marcas de tiempo conservan las eliminaciones.
+ // Las bajas confirmadas son permanentes: una copia antigua de otro teléfono
+ // nunca puede ganar frente a un tombstone, aunque tenga una fecha posterior.
  const map=new Map();
  for(const source of [...(remoteRows||[]),...(localRows||[])]){
   if(!source||typeof source!=='object')continue;
-  const r={...source,_id:source._id||uid()},old=map.get('id:'+r._id);
-  const newer=Number(r._syncUpdatedAt||0),older=Number(old?._syncUpdatedAt||0);
-  if(!old||newer>older||(newer===older&&r._deleted&&!old._deleted))map.set('id:'+r._id,r);
+  const r={...source,_id:source._id||uid()},key='id:'+r._id,old=map.get(key);
+  if(!old){map.set(key,r);continue}
+  if(old._deleted&&!r._deleted)continue;
+  if(r._deleted&&!old._deleted){map.set(key,r);continue}
+  const newer=Number(r._syncUpdatedAt||0),older=Number(old._syncUpdatedAt||0);
+  if(newer>older)map.set(key,r);
  }
- return [...map.values()];
+ let rows=[...map.values()];
+ // Una baja por identidad evita que una copia del mismo equipo, con otro ID,
+ // reaparezca desde un teléfono que aún conserva datos viejos. En limpieza de
+ // duplicados se exceptúa expresamente el ID que se decidió conservar.
+ const tombstones=rows.filter(r=>r&&r._deleted&&(r._duplicateOfId||r._deletedReason));
+ if(tombstones.length){
+  rows=rows.filter(r=>{
+   if(!r||r._deleted||r._metaType==='serviceCatalog'||r._id===CATALOG_ID)return true;
+   const identity=equipmentIdentity(r);
+   if(!identity)return true;
+   return !tombstones.some(t=>equipmentIdentity(t)===identity && t._id!==r._id && t._duplicateOfId!==r._id);
+  });
+ }
+ return rows;
 }
 function equipmentIdentity(r){
  const serial=norm(r.Serial),asset=norm(r['N.º de bien / nacional']);
@@ -205,7 +222,7 @@ $('equipmentForm').addEventListener('submit',e=>{e.preventDefault();const data=g
  if(selectedId){const i=records.findIndex(r=>r._id===selectedId);records[i]=touchRecord({...records[i],...data});toast('Equipo actualizado correctamente')}else{records.unshift(touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,''])),...data,'Hoja de origen':'Registro en aplicación','Fila de origen':'','Revisión':'',_id:uid()}));toast('Equipo agregado al inventario')}
  persist();closeModal('form');if(selectedId)openDetail(selectedId);});
 $('addBtn').addEventListener('click',()=>openForm());$('editBtn').addEventListener('click',()=>{closeModal('detail');openForm(selectedId)});
-$('deleteBtn').addEventListener('click',()=>{const r=records.find(x=>x._id===selectedId);if(!r)return;if(confirm(`¿Eliminar “${r.Equipo||'este equipo'}” del inventario central y de todos los dispositivos? Esta acción se sincronizará cuando haya conexión.`)){deletedRecords=deletedRecords.filter(x=>recordKey(x)!==recordKey(r));deletedRecords.push({...r,_deleted:true,_syncUpdatedAt:Date.now()});records=records.filter(x=>x._id!==selectedId);persist();closeModal('detail');toast('Equipo eliminado; sincronizando con la base central')}});
+$('deleteBtn').addEventListener('click',()=>{const r=records.find(x=>x._id===selectedId);if(!r)return;if(confirm(`¿Eliminar “${r.Equipo||'este equipo'}” del inventario central y de todos los dispositivos? Esta acción se sincronizará cuando haya conexión.`)){deletedRecords=deletedRecords.filter(x=>recordKey(x)!==recordKey(r));deletedRecords.push({...r,_deleted:true,_deletedReason:'user-delete',_syncUpdatedAt:Date.now()});records=records.filter(x=>x._id!==selectedId);persist();closeModal('detail');toast('Equipo eliminado; sincronizando con la base central')}});
 document.addEventListener('click',e=>{const row=e.target.closest('.equipment-row');if(row)openDetail(row.dataset.id);const close=e.target.closest('[data-close]');if(close)closeModal(close.dataset.close)});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('equipment-row')){e.preventDefault();openDetail(e.target.dataset.id)}if(e.key==='Escape'){closeModal('detail');closeModal('form');closeModal('import');closeModal('services')}});
 $('searchInput').addEventListener('input',render);$('serviceFilter').addEventListener('change',render);$('statusFilter').addEventListener('change',render);$('clearFilters').addEventListener('click',()=>{$('searchInput').value='';$('serviceFilter').value='';$('statusFilter').value='';render()});
@@ -265,7 +282,7 @@ function removeDuplicateRecords(){
  if(!removed){toast('No se encontraron equipos duplicados');return}
  const confirmed=confirm(`Se encontraron ${duplicates.length} grupos duplicados (${removed} registros repetidos). Se conservará un solo registro por equipo y se combinarán los datos faltantes para evitar perder información.\n\n¿Continuar? Se recomienda crear primero una copia de seguridad.`);
  if(!confirmed)return;
- const keepIds=new Set();
+ const keepIds=new Set(),duplicateKeeperById=new Map();
  for(const group of groups.values()){
   if(group.length===1){keepIds.add(group[0]._id);continue}
   // Conserva como principal el registro con más campos completos.
@@ -278,16 +295,17 @@ function removeDuplicateRecords(){
    }
   }
   keepIds.add(merged._id);
+  for(const duplicate of group){if(duplicate._id!==merged._id)duplicateKeeperById.set(duplicate._id,merged._id)}
   const index=records.findIndex(r=>r._id===merged._id);
   records[index]=merged;
  }
  const stamp=Date.now();
  const removedRows=records.filter(r=>!keepIds.has(r._id));
- // Registrar cada duplicado eliminado como tombstone para que GitHub y los
- // demás teléfonos no lo vuelvan a incorporar durante la siguiente mezcla.
+ // El tombstone identifica al registro repetido y al ID superviviente. Así
+ // otros teléfonos no reponen la copia borrada, pero tampoco borran el equipo conservado.
  const removedIds=new Set(removedRows.map(r=>r._id));
  deletedRecords=deletedRecords.filter(r=>!removedIds.has(r._id));
- deletedRecords.push(...removedRows.map(r=>({...r,_deleted:true,_syncUpdatedAt:stamp})));
+ deletedRecords.push(...removedRows.map(r=>({...r,_deleted:true,_duplicateOfId:duplicateKeeperById.get(r._id)||null,_deletedReason:'duplicate-cleanup',_syncUpdatedAt:stamp})));
  records=records.filter(r=>keepIds.has(r._id));
  records.forEach(r=>{r._syncUpdatedAt=stamp});
  persist();
