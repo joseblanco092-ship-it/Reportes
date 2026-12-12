@@ -8,6 +8,7 @@ const INITIAL_SERVICES=['UCI Adultos'];const CATALOG_ID='__chet_catalogo_servici
 const norm=s=>String(s??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[.]/g,'').replace(/\\s+/g,' ').trim();
 const uid=()=>Math.random().toString(36).slice(2);
 const canonicalService=s=>s;
+const canonicalStatus=raw=>{const n=norm(raw);if(!n)return '';if(n.includes('desincorpor')||n==='baja definitiva'||n==='dado de baja')return 'DESINCORPORADO';if(n.includes('inoper')||n.includes('fuera de servicio')||n.includes('pendiente por repuesto')||n.includes('pendiente por evaluacion')||n==='no operativo')return 'INOPERATIVO';if(n==='operativo'||n==='operativa'||n.includes('operativo con observaciones')||n==='funcionando'||n==='en funcionamiento')return 'OPERATIVO';return ''};
 const usableIdentifier=value=>{const v=norm(value);return new Set(['','s/b','sb','sin bien','sin bien nacional','sin serial','no tiene','no visible','n v','nv','n/a','na','n a','none','null','undefined','-','--','0','pendiente','por asignar']).has(v)?'':v};
 `;
 const names=['equipmentIdentity','sameEquipment','equipmentFingerprint','stableLegacyId','mergeRecordFields','mergeInventories','mergeFirstMigration'];
