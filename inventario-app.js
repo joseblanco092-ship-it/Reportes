@@ -1,6 +1,7 @@
 'use strict';
 const DATA_KEY='inventario_chet_records_v1';
 const DELETED_KEY='inventario_chet_deleted_v1';
+const HISTORY_KEY='inventario_chet_registration_history_v1';
 const SYNC_URL='https://chetia.joseblanco092.workers.dev/inventario';
 const SYNC_META_KEY='inventario_chet_sync_meta_v5';
 const LEGACY_PENDING_KEY='inventario_chet_local_pre_migracion_v1';
@@ -9,7 +10,7 @@ const CATALOG_ID='__chet_catalogo_servicios_v1__';
 const HEADERS=['Servicio','Equipo','Marca','Modelo','Serial','N.º de bien / nacional','Estatus','Empresa / observaciones','Hoja de origen','Fila de origen','Revisión'];
 const EDITABLE=HEADERS.slice(0,8);
 const INITIAL_SERVICES=['UCI Adultos','UCI Pediátrico','Quirófano de Adultos','Quirófano Pediátrico','Emergencia Adulto','Emergencia Pediátrica','Quirófano de Neurocirugía','Quirófano de Tryor','Quirófano de ORL'];
-let records=[], deletedRecords=[], selectedId=null, serviceCatalog=[...INITIAL_SERVICES], catalogUpdatedAt=1;
+let records=[], deletedRecords=[], registrationHistory=[], selectedId=null, serviceCatalog=[...INITIAL_SERVICES], catalogUpdatedAt=1;
 let inventorySha=null, syncBusy=false, syncAgain=false, syncReady=false;
 let lastSyncMessage='Sincronización pendiente';
 const $=id=>document.getElementById(id);
@@ -58,7 +59,12 @@ function persist(){localStorage.setItem(DATA_KEY,JSON.stringify(records));localS
 function recordKey(r){const serial=usableIdentifier(r.Serial),asset=usableIdentifier(r['N.º de bien / nacional']);if(serial)return 'serial:'+serial;if(asset)return 'bien:'+asset;return 'id:'+(r._id||'')}
 function touchRecord(r){r._syncUpdatedAt=Date.now();return r}
 function catalogRow(){return {_id:CATALOG_ID,_metaType:'serviceCatalog',servicios:serviceCatalog,_syncUpdatedAt:catalogUpdatedAt}}
-function syncRows(){return [...records,...deletedRecords,catalogRow()]}
+function historyRows(){return registrationHistory.map(e=>({...e,_metaType:'registrationEvent'}))}
+function syncRows(){return [...records,...deletedRecords,catalogRow(),...historyRows()]}
+function addRegistrationEvent(data,source='Registro manual'){
+ const event={_id:'reg-'+uid(),_metaType:'registrationEvent',eventType:'equipment-added',registeredAt:new Date().toISOString(),source,Servicio:data.Servicio||'',Equipo:data.Equipo||'',Marca:data.Marca||'',Modelo:data.Modelo||'',Serial:data.Serial||'',bienNacional:data['N.º de bien / nacional']||'',_syncUpdatedAt:Date.now()};
+ registrationHistory.unshift(event);localStorage.setItem(HISTORY_KEY,JSON.stringify(registrationHistory));
+}
 function usableIdentifier(value){
  const v=norm(value);
  if(!v)return '';
@@ -122,8 +128,9 @@ function mergeInventories(localRows,remoteRows){
  }
  let rows=[...map.values()];
  const tombstones=rows.filter(r=>r&&r._deleted);
- let active=rows.filter(r=>r&&!r._deleted&&r._metaType!=='serviceCatalog'&&r._id!==CATALOG_ID);
+ let active=rows.filter(r=>r&&!r._deleted&&r._metaType!=='serviceCatalog'&&r._metaType!=='registrationEvent'&&r._id!==CATALOG_ID);
  const catalog=rows.filter(r=>r&&(r._metaType==='serviceCatalog'||r._id===CATALOG_ID));
+ const history=rows.filter(r=>r&&r._metaType==='registrationEvent'&&!r._deleted);
  // Las bajas previas bloquean la reaparición de copias antiguas con otro ID.
  // Solo eliminaciones explícitas del usuario bloquean la reaparición por identidad.
  // Tombstones históricos de limpieza automática no son prueba de que el equipo se borró.
@@ -143,14 +150,14 @@ function mergeInventories(localRows,remoteRows){
   const old=deletedById.get(t._id);
   if(!old||Number(t._syncUpdatedAt||0)>Number(old._syncUpdatedAt||0))deletedById.set(t._id,t);
  }
- return [...kept,...deletedById.values(),...catalog];
+ return [...kept,...deletedById.values(),...catalog,...history];
 }
 function mergeFirstMigration(remoteRows,localSnapshot){
  // La base central se depura primero; los registros locales se incorporan solo si no existen.
  const out=mergeInventories([],remoteRows||[]);
  const legacyIdTombstones=[];
  for(const row of out){
-  if(!row||row._deleted||row._id===CATALOG_ID||row._metaType==='serviceCatalog'||equipmentIdentity(row))continue;
+  if(!row||row._deleted||row._id===CATALOG_ID||row._metaType==='serviceCatalog'||row._metaType==='registrationEvent'||equipmentIdentity(row))continue;
   const stableId=stableLegacyId(row);
   if(stableId&&row._id!==stableId){
    const oldId=row._id;row._id=stableId;
@@ -158,7 +165,7 @@ function mergeFirstMigration(remoteRows,localSnapshot){
   }
  }
  out.push(...legacyIdTombstones);
- const equipment=out.filter(r=>r&&r._id!==CATALOG_ID&&r._metaType!=='serviceCatalog'&&!r._deleted);
+ const equipment=out.filter(r=>r&&r._id!==CATALOG_ID&&r._metaType!=='serviceCatalog'&&r._metaType!=='registrationEvent'&&!r._deleted);
  const deleted=out.filter(r=>r&&r._deleted);
  const byIdentity=new Map(),byFingerprint=new Map();
  for(const r of equipment){
@@ -208,10 +215,11 @@ function mergeFirstMigration(remoteRows,localSnapshot){
 function applySyncedRows(rows){
  const list=rows||[],catalog=list.find(r=>r._metaType==='serviceCatalog'||r._id===CATALOG_ID);
  if(catalog&&Array.isArray(catalog.servicios)){serviceCatalog=[...new Set(catalog.servicios.map(canonicalService).filter(Boolean))];catalogUpdatedAt=Number(catalog._syncUpdatedAt||1)}
- records=list.filter(r=>r._id!==CATALOG_ID&&r._metaType!=='serviceCatalog'&&!r._deleted);
- deletedRecords=list.filter(r=>r._id!==CATALOG_ID&&r._metaType!=='serviceCatalog'&&r._deleted);
+ registrationHistory=list.filter(r=>r&&r._metaType==='registrationEvent'&&!r._deleted).sort((a,b)=>String(b.registeredAt||'').localeCompare(String(a.registeredAt||'')));
+ records=list.filter(r=>r._id!==CATALOG_ID&&r._metaType!=='serviceCatalog'&&r._metaType!=='registrationEvent'&&!r._deleted);
+ deletedRecords=list.filter(r=>r._id!==CATALOG_ID&&r._metaType!=='serviceCatalog'&&r._metaType!=='registrationEvent'&&r._deleted);
  normalizeAllServices();
- localStorage.setItem(DATA_KEY,JSON.stringify(records));localStorage.setItem(DELETED_KEY,JSON.stringify(deletedRecords));localStorage.setItem('inventario_chet_services_v1',JSON.stringify(serviceCatalog));
+ localStorage.setItem(DATA_KEY,JSON.stringify(records));localStorage.setItem(DELETED_KEY,JSON.stringify(deletedRecords));localStorage.setItem(HISTORY_KEY,JSON.stringify(registrationHistory));localStorage.setItem('inventario_chet_services_v1',JSON.stringify(serviceCatalog));
 }
 async function syncInventory(){
  if(!navigator.onLine){setSyncStatus('Sin conexión · cambios guardados en este teléfono');return}
@@ -224,7 +232,7 @@ async function syncInventory(){
    if(!response.ok||!remote.ok)throw new Error(remote.error||'No se pudo leer el inventario central');
    inventorySha=remote.sha;
    const remoteRows=Array.isArray(remote.equipos)?remote.equipos:[];
-   const remoteEquipment=remoteRows.filter(r=>r&&r._id!==CATALOG_ID&&r._metaType!=='serviceCatalog');
+   const remoteEquipment=remoteRows.filter(r=>r&&r._id!==CATALOG_ID&&r._metaType!=='serviceCatalog'&&r._metaType!=='registrationEvent');
    const hasCentralData=remoteEquipment.some(r=>!r._deleted);
    let mergedRemote;
    const migrationState=localStorage.getItem(SYNC_META_KEY);
@@ -241,7 +249,7 @@ async function syncInventory(){
      if(recoveryResponse.ok){const recovery=await recoveryResponse.json();if(Array.isArray(recovery.records))snapshot.records=[...recovery.records,...snapshot.records];}
     }catch(recoveryError){console.warn('No se pudo cargar el respaldo de recuperación v23:',recoveryError)}
     const migrated=mergeFirstMigration(remoteRows,snapshot);
-    mergedRemote=migrated.rows;
+    mergedRemote=mergeInventories(historyRows(),migrated.rows);
     setSyncStatus(`Migrando datos locales: ${migrated.stats.added} nuevos, ${migrated.stats.completed} completados, ${migrated.stats.matched} existentes${migrated.stats.ambiguous?' · '+migrated.stats.ambiguous+' pendientes de revisión':''}…`);
     // No marcamos la migración como terminada hasta confirmar el PUT.
     const put=await fetch(SYNC_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha:inventorySha,equipos:mergedRemote})});
@@ -280,8 +288,9 @@ async function init(){
   const saved=localStorage.getItem(DATA_KEY);
   if(saved)records=JSON.parse(saved);else{const r=await fetch('./inventario-inicial.json');if(!r.ok)throw Error('No se pudo cargar el inventario inicial');records=await r.json()}
   try{deletedRecords=JSON.parse(localStorage.getItem(DELETED_KEY)||'[]')}catch{deletedRecords=[]}
+  try{registrationHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');if(!Array.isArray(registrationHistory))registrationHistory=[]}catch{registrationHistory=[]}
   try{const sv=JSON.parse(localStorage.getItem('inventario_chet_services_v1')||'[]');if(Array.isArray(sv)&&sv.length)serviceCatalog=sv}catch{}
-  records=records.filter(r=>!r._deleted).map(r=>({...r,_id:r._id||uid(),_syncUpdatedAt:r._syncUpdatedAt||1}));
+  records=records.filter(r=>!r._deleted&&r._metaType!=='registrationEvent'&&r._metaType!=='serviceCatalog').map(r=>({...r,_id:r._id||uid(),_syncUpdatedAt:r._syncUpdatedAt||1}));
   deletedRecords=deletedRecords.map(r=>({...r,_deleted:true,_id:r._id||uid(),_syncUpdatedAt:r._syncUpdatedAt||1}));
   normalizeAllServices();localStorage.setItem(DATA_KEY,JSON.stringify(records));localStorage.setItem(DELETED_KEY,JSON.stringify(deletedRecords));
   render();await syncInventory();syncReady=true;
@@ -298,7 +307,7 @@ function render(){renderFilters();$('totalCount').textContent=records.length.toL
 }
 function openDetail(id){const r=records.find(x=>x._id===id);if(!r)return;selectedId=id;$('detailTitle').textContent=r.Equipo||'Equipo sin nombre';$('detailBody').innerHTML=HEADERS.map(h=>`<div class="detail-item"><small>${esc(h)}</small><strong>${esc(r[h]||'—')}</strong></div>`).join('');$('detailModal').classList.remove('hidden')}
 function closeModal(which){
- const modalIds={detail:'detailModal',form:'formModal',import:'importModal',services:'servicesModal'};
+ const modalIds={detail:'detailModal',form:'formModal',import:'importModal',services:'servicesModal',history:'historyModal'};
  const modal=$(modalIds[which]);
  if(modal)modal.classList.add('hidden');
 }
@@ -306,16 +315,40 @@ function openForm(id=null){selectedId=id;const r=id?records.find(x=>x._id===id):
 function getFormData(){const o={};EDITABLE.forEach((h,i)=>o[h]=$(`f${i}`).value.trim());return o}
 function duplicateMatches(data,exceptId){const serial=usableIdentifier(data.Serial),asset=usableIdentifier(data['N.º de bien / nacional']);if(!serial&&!asset)return [];return records.filter(r=>r._id!==exceptId&&((serial&&usableIdentifier(r.Serial)===serial)||(asset&&usableIdentifier(r['N.º de bien / nacional'])===asset)))}
 $('equipmentForm').addEventListener('submit',e=>{e.preventDefault();const data=getFormData();const dup=duplicateMatches(data,selectedId);if(dup.length){const details=dup.slice(0,4).map(r=>`${r.Equipo||'Equipo'} (Serial ${r.Serial||'—'}, bien ${r['N.º de bien / nacional']||'—'})`).join('; ');const proceed=confirm(`Atención: coincide el serial o el bien nacional con otro registro:\n${details}\n\n¿Deseas guardar de todas formas?`);if(!proceed)return}
- if(selectedId){const i=records.findIndex(r=>r._id===selectedId);records[i]=touchRecord({...records[i],...data});toast('Equipo actualizado correctamente')}else{records.unshift(touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,''])),...data,'Hoja de origen':'Registro en aplicación','Fila de origen':'','Revisión':'',_id:uid()}));toast('Equipo agregado al inventario')}
+ if(selectedId){const i=records.findIndex(r=>r._id===selectedId);records[i]=touchRecord({...records[i],...data});toast('Equipo actualizado correctamente')}else{records.unshift(touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,''])),...data,'Hoja de origen':'Registro en aplicación','Fila de origen':'','Revisión':'',_id:uid()}));addRegistrationEvent(data,'Registro manual');toast('Equipo agregado al inventario')}
  persist();closeModal('form');if(selectedId)openDetail(selectedId);});
 $('addBtn').addEventListener('click',()=>openForm());$('editBtn').addEventListener('click',()=>{closeModal('detail');openForm(selectedId)});
 $('deleteBtn').addEventListener('click',()=>{const r=records.find(x=>x._id===selectedId);if(!r)return;if(confirm(`¿Eliminar “${r.Equipo||'este equipo'}” del inventario central y de todos los dispositivos? Esta acción se sincronizará cuando haya conexión.`)){deletedRecords=deletedRecords.filter(x=>x._id!==r._id);deletedRecords.push({...r,_deleted:true,_deletedReason:'user-delete',_syncUpdatedAt:Date.now()});records=records.filter(x=>x._id!==selectedId);persist();closeModal('detail');toast('Equipo eliminado; sincronizando con la base central')}});
 document.addEventListener('click',e=>{const row=e.target.closest('.equipment-row');if(row)openDetail(row.dataset.id);const close=e.target.closest('[data-close]');if(close)closeModal(close.dataset.close)});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('equipment-row')){e.preventDefault();openDetail(e.target.dataset.id)}if(e.key==='Escape'){closeModal('detail');closeModal('form');closeModal('import');closeModal('services')}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('equipment-row')){e.preventDefault();openDetail(e.target.dataset.id)}if(e.key==='Escape'){closeModal('detail');closeModal('form');closeModal('import');closeModal('services');closeModal('history')}});
 $('searchInput').addEventListener('input',render);$('serviceFilter').addEventListener('change',render);$('statusFilter').addEventListener('change',render);$('clearFilters').addEventListener('click',()=>{$('searchInput').value='';$('serviceFilter').value='';$('statusFilter').value='';render()});
+function renderHistory(){
+ const q=norm($('historySearch').value),svc=$('historyService').value,from=$('historyFrom').value,to=$('historyTo').value;
+ const list=registrationHistory.filter(e=>{
+  const date=String(e.registeredAt||'').slice(0,10);
+  const hay=[e.Equipo,e.Marca,e.Modelo,e.Serial,e.bienNacional,e.Servicio].some(v=>norm(v).includes(q));
+  return (!q||hay)&&(!svc||e.Servicio===svc)&&(!from||date>=from)&&(!to||date<=to);
+ }).sort((a,b)=>String(b.registeredAt||'').localeCompare(String(a.registeredAt||'')));
+ $('historyCount').textContent=`${list.length} registro${list.length===1?'':'s'}`;
+ if(!list.length){$('historyResults').innerHTML='<div class="empty">No hay registros de equipos agregados que coincidan con esos filtros.</div>';return}
+ $('historyResults').innerHTML=list.slice(0,500).map(e=>{
+  const d=e.registeredAt?new Date(e.registeredAt):null;
+  const when=d&&!Number.isNaN(d.getTime())?d.toLocaleString('es-VE',{dateStyle:'medium',timeStyle:'short'}):'Fecha no disponible';
+  return `<article class="history-row"><div class="history-icon">＋</div><div class="history-main"><strong>${esc(e.Equipo||'Equipo sin nombre')}</strong><div class="history-sub">${esc(e.Marca||'Marca no indicada')} ${esc(e.Modelo||'')}</div><div class="history-sub">Servicio: ${esc(e.Servicio||'Sin servicio')} · Serial: ${esc(e.Serial||'—')} · Bien: ${esc(e.bienNacional||'—')}</div><div class="history-date">${esc(when)} · ${esc(e.source||'Registro')}</div></div><span class="history-tag">Agregado</span></article>`;
+ }).join('')+(list.length>500?'<div class="empty">Se muestran los primeros 500 registros. Usa los filtros para acotar la búsqueda.</div>':'');
+}
+function openHistory(){
+ const sf=$('historyService'),old=sf.value;
+ sf.innerHTML='<option value="">Todos los servicios</option>'+services().map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+ if([...sf.options].some(o=>o.value===old))sf.value=old;
+ $('historySearch').value='';$('historyFrom').value='';$('historyTo').value='';renderHistory();$('historyModal').classList.remove('hidden');
+}
+$('historyBtn').addEventListener('click',openHistory);
+$('historySearch').addEventListener('input',renderHistory);$('historyService').addEventListener('change',renderHistory);$('historyFrom').addEventListener('change',renderHistory);$('historyTo').addEventListener('change',renderHistory);
+
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-$('backupBtn').addEventListener('click',()=>{const payload={app:'Inventario Electromédico CHET',version:2,exportedAt:new Date().toISOString(),headers:HEADERS,records,deletedRecords};download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),`Respaldo_Inventario_CHET_${dateStamp()}.json`);toast('Copia de seguridad descargada')});
-$('restoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const text=await file.text();let parsed=null;let incoming;if(file.name.toLowerCase().endsWith('.csv'))incoming=parseCSV(text);else{parsed=JSON.parse(text);incoming=Array.isArray(parsed)?parsed:parsed.records}if(!Array.isArray(incoming)||!incoming.length)throw Error('El archivo no contiene registros reconocibles');if(!confirm(`Se encontraron ${incoming.length} registros. Restaurar reemplazará el inventario actual de este dispositivo. ¿Continuar?`))return;records=incoming.filter(r=>!r._deleted).map(r=>touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,r[h]??''])),...r,_id:r._id||uid()}));if(Array.isArray(parsed?.deletedRecords))deletedRecords=parsed.deletedRecords.map(r=>({...r,_deleted:true,_id:r._id||uid()}));persist();toast(`Inventario restaurado: ${records.length} equipos`)}catch(err){alert('No se pudo restaurar el archivo: '+err.message)}finally{e.target.value=''}});
+$('backupBtn').addEventListener('click',()=>{const payload={app:'Inventario Electromédico CHET',version:2,exportedAt:new Date().toISOString(),headers:HEADERS,records,deletedRecords,registrationHistory};download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),`Respaldo_Inventario_CHET_${dateStamp()}.json`);toast('Copia de seguridad descargada')});
+$('restoreBtn').addEventListener('click',()=>$('restoreFile').click());$('restoreFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const text=await file.text();let parsed=null;let incoming;if(file.name.toLowerCase().endsWith('.csv'))incoming=parseCSV(text);else{parsed=JSON.parse(text);incoming=Array.isArray(parsed)?parsed:parsed.records}if(!Array.isArray(incoming)||!incoming.length)throw Error('El archivo no contiene registros reconocibles');if(!confirm(`Se encontraron ${incoming.length} registros. Restaurar reemplazará el inventario actual de este dispositivo. ¿Continuar?`))return;records=incoming.filter(r=>!r._deleted).map(r=>touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,r[h]??''])),...r,_id:r._id||uid()}));if(Array.isArray(parsed?.deletedRecords))deletedRecords=parsed.deletedRecords.map(r=>({...r,_deleted:true,_id:r._id||uid()}));if(Array.isArray(parsed?.registrationHistory))registrationHistory=parsed.registrationHistory.filter(r=>r&&r._metaType==='registrationEvent');persist();toast(`Inventario restaurado: ${records.length} equipos`)}catch(err){alert('No se pudo restaurar el archivo: '+err.message)}finally{e.target.value=''}});
 // Catálogo de servicios: se sincroniza como un registro de metadatos dentro del mismo inventario GitHub.
 function openServices(){
  $('servicesList').innerHTML=services().map((name,i)=>`<div class="service-admin-row"><span>${esc(name)}</span><button type="button" class="btn btn-outline service-edit" data-service-index="${i}">Editar</button><button type="button" class="btn btn-danger service-delete" data-service-index="${i}">Eliminar</button></div>`).join('');
@@ -428,8 +461,9 @@ $('confirmImportBtn').addEventListener('click',()=>{
  for(const i of indexes){const r=pendingImports[i];if(!r)continue;
   // La verificación se repite al confirmar, por si ya se añadió durante la revisión.
   if(duplicateMatches(r).length){skipped++;continue}
-  records.unshift(touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,''])),...Object.fromEntries(EDITABLE.map(h=>[h,r[h]||''])),
-   'Hoja de origen':'Importación de documento','Fila de origen':'','Revisión':'Importado; verificar datos',_id:uid()}));added++;
+  const imported={...Object.fromEntries(HEADERS.map(h=>[h,''])),...Object.fromEntries(EDITABLE.map(h=>[h,r[h]||''])),
+   'Hoja de origen':'Importación de documento','Fila de origen':'','Revisión':'Importado; verificar datos',_id:uid()};
+  records.unshift(touchRecord(imported));addRegistrationEvent(imported,'Importación de documento');added++;
  }
  persist();$('importModal').classList.add('hidden');pendingImports=[];
  toast(`Importados ${added} equipos${skipped?`; omitidos ${skipped} duplicados`:''}`);

@@ -1,0 +1,28 @@
+'use strict';
+const fs=require('fs'),vm=require('vm');
+const source=fs.readFileSync('inventario-app.js','utf8');
+const extract=(name,next)=>{const a=source.indexOf('function '+name+'(');if(a<0)throw Error('Missing '+name);const b=source.indexOf('\nfunction '+next+'(',a+1);if(b<0)throw Error('Missing boundary '+next);return source.slice(a,b)};
+const setup=`
+const HEADERS=['Servicio','Equipo','Marca','Modelo','Serial','N.º de bien / nacional','Estatus','Empresa / observaciones','Hoja de origen','Fila de origen','Revisión'];
+const INITIAL_SERVICES=['UCI Adultos'];const CATALOG_ID='__chet_catalogo_servicios_v1__';
+const norm=s=>String(s??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[.]/g,'').replace(/\\s+/g,' ').trim();
+const uid=()=>Math.random().toString(36).slice(2);
+const canonicalService=s=>s;
+const usableIdentifier=value=>{const v=norm(value);return new Set(['','s/b','sb','sin bien','sin bien nacional','sin serial','no tiene','no visible','n v','nv','n/a','na','n a','none','null','undefined','-','--','0','pendiente','por asignar']).has(v)?'':v};
+`;
+const names=['equipmentIdentity','sameEquipment','equipmentFingerprint','stableLegacyId','mergeRecordFields','mergeInventories','mergeFirstMigration'];
+let code=setup;
+for(let i=0;i<names.length;i++)code+=extract(names[i],names[i+1]||'applySyncedRows')+'\n';
+code+=`\nconst eq={_id:'eq1',Servicio:'UCI Adultos',Equipo:'Monitor',Marca:'Comen',Modelo:'C90',Serial:'ABC','N.º de bien / nacional':'BN1'};
+const ev={_id:'reg-1',_metaType:'registrationEvent',eventType:'equipment-added',registeredAt:'2026-12-12T01:00:00.000Z',Equipo:'Monitor',Servicio:'UCI Adultos'};
+const merged=mergeInventories([eq,ev],[eq]);
+if(merged.filter(x=>x._metaType==='registrationEvent').length!==1)throw Error('history event not preserved/deduped');
+if(merged.filter(x=>!x._metaType&&!x._deleted).length!==1)throw Error('event was counted as equipment');
+const migrated=mergeFirstMigration([eq,ev],{records:[],services:[]});
+if(migrated.rows.filter(x=>x._metaType==='registrationEvent').length!==1)throw Error('history event lost during first migration');
+if(migrated.rows.filter(x=>!x._metaType&&!x._deleted).length!==1)throw Error('migration treated history as equipment');
+console.log('OK: history survives merge and first migration without changing equipment count');`;
+const context={console,Date,Math,Set,Map,JSON};vm.runInNewContext(code,context);
+const html=fs.readFileSync('inventario.html','utf8');
+for(const id of ['historyBtn','historyModal','historySearch','historyService','historyFrom','historyTo','historyResults'])if(!html.includes(`id="${id}"`))throw Error('Missing HTML control '+id);
+console.log('OK: history UI controls exist');
