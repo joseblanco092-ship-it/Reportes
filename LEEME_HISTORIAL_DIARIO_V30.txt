@@ -1,0 +1,48 @@
+ELECTROMEDICINA CHET - HISTORIAL DIARIO v30
+
+ESTA VERSIÓN PARTE DEL ZIP v26 QUE FUE ADJUNTADO EN LA CONVERSACIÓN.
+
+QUÉ HACE LA APP
+- Guarda cada reporte generado en el almacenamiento local del teléfono.
+- No guarda fotografías en el historial.
+- Agrupa los registros por la fecha del campo "Fecha del reporte".
+- Cada fecha aparece como una sección desplegable. Al abrir, muestra los reportes de ese día.
+- Permite copiar el texto de un reporte anterior.
+- No incluye funciones para editar ni borrar el historial.
+- Conserva reportes pendientes si no hay conexión.
+- Intenta sincronizar al abrir la app, al volver a primer plano, al recuperar Internet y al abrir el historial.
+
+CONEXIÓN CON CLOUDFLARE
+La app consulta:
+  GET  https://chetia.joseblanco092.workers.dev/reportes
+La app envía:
+  POST https://chetia.joseblanco092.workers.dev/reportes
+con un JSON { "reports": [...] }.
+
+IMPORTANTE: La sincronización entre teléfonos NO estará activa hasta integrar y publicar en Cloudflare el bloque
+INTEGRACION_WORKER_REPORTES_DIARIOS.js en el Worker chetia.
+
+INTEGRACIÓN WORKER
+1. Abre el Worker chetia actual.
+2. Copia el contenido de INTEGRACION_WORKER_REPORTES_DIARIOS.js.
+3. Pega las funciones al Worker antes del comentario // WORKER PRINCIPAL.
+4. Dentro de fetch(), inserta el bloque de ruta /reportes después del bloque /inventario y antes de la ruta GET /.
+5. Guarda y despliega el Worker.
+6. No cambies ni elimines las variables, secretos o vinculaciones existentes.
+7. La ruta /inventario y la IA deben permanecer sin modificaciones.
+
+ALMACENAMIENTO GITHUB
+- El historial se guarda en la carpeta reportes/ del repositorio GitHub configurado en el Worker.
+- Se crea un archivo por fecha: reportes/YYYY-MM-DD.json.
+- Cada archivo contiene registros de ese día.
+- El Worker fusiona registros por ID y reintenta ante conflictos SHA.
+- Los reportes existentes no se reemplazan ni se borran.
+
+PRUEBAS
+- Se comprobó sintaxis JavaScript de los scripts incluidos.
+- Se comprobó sintaxis del bloque de integración Worker.
+- No se ha probado contra el Worker desplegado ni contra GitHub real.
+- No se ha probado en dispositivos móviles reales.
+
+PUBLICACIÓN PWA
+Sube el contenido de la carpeta Reportes-main a la raíz del repositorio GitHub Pages, conservando los archivos y carpetas existentes de la app.

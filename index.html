@@ -124,6 +124,16 @@
     .btn-reset { background-color: transparent; color: #64748b; border: 1px solid var(--border-color); margin-top: 10px; }
     .btn-reset:hover { background-color: rgba(100,116,139,.15); }
 
+    .history-toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .history-day { border:1px solid var(--border-color); border-radius:8px; margin:10px 0; overflow:hidden; background:var(--bg-card); }
+    .history-day summary { cursor:pointer; padding:13px 14px; font-weight:700; color:var(--text-main); background:var(--bg-soft); }
+    .history-day-body { padding:12px; }
+    .history-record { border:1px solid var(--border-color); border-radius:7px; padding:12px; margin:9px 0; }
+    .history-record pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:.88rem; margin:8px 0; color:var(--text-main); }
+    .history-meta { color:var(--secondary); font-size:.78rem; }
+    .history-empty { color:var(--secondary); text-align:center; padding:18px 8px; }
+    .history-status { font-size:.8rem; color:var(--secondary); margin-top:8px; }
+    #historyPanel[hidden] { display:none !important; }
     #reportPreviewSection { display: none; }
     .report-output {
       background: var(--bg-soft); border: 1px solid var(--border-color); border-radius: 6px; padding: 16px;
@@ -202,7 +212,7 @@
     <p class="splash-credit">Desarrollado por: Jose Blanco</p>
   </div>
   <div class="container">
-    <div class="top-bar"><button type="button" class="theme-toggle" id="openInventory">Inventario</button><button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button></div>
+    <div class="top-bar"><button type="button" class="theme-toggle" id="openHistory">Historial</button><button type="button" class="theme-toggle" id="openInventory">Inventario</button><button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button></div>
     <header>
       <h1>Generador de Reportes Técnicos</h1>
       <p>Mantenimiento de equipos médicos</p>
@@ -324,6 +334,17 @@
     </div>
   </div>
 
+
+  <section class="card" id="historyPanel" hidden aria-label="Historial de reportes">
+    <div class="section-title">Historial de reportes técnicos</div>
+    <p class="hint" style="text-align:left">Los reportes se agrupan por la fecha indicada en cada reporte. Seleccione un día para consultar sus registros.</p>
+    <div class="history-toolbar">
+      <button type="button" class="btn btn-primary" id="historyRefresh">Actualizar historial</button>
+      <button type="button" class="btn btn-reset" id="historyClose">Volver</button>
+    </div>
+    <div class="history-status" id="historySyncStatus">Historial local.</div>
+    <div id="historyDays"></div>
+  </section>
 
   <section id="inventoryPanel" aria-label="Inventario electromédico" hidden>
     <div class="inventory-nav">
@@ -703,6 +724,177 @@ Estatus del equipo: ${estatus}`;
       return txt;
     }
 
+
+    // ---------- Historial de reportes y sincronización con Worker ----------
+    const REPORT_HISTORY_KEY = 'chet_historial_reportes_v1';
+    const REPORTS_API = 'https://chetia.joseblanco092.workers.dev/reportes';
+    let currentReportId = null;
+    let historyRecords = loadReportHistory();
+    let historySyncRunning = false;
+
+    function loadReportHistory() {
+      try {
+        const value = JSON.parse(localStorage.getItem(REPORT_HISTORY_KEY) || '[]');
+        return Array.isArray(value) ? value : [];
+      } catch (e) { return []; }
+    }
+
+    function saveReportHistory() {
+      try {
+        localStorage.setItem(REPORT_HISTORY_KEY, JSON.stringify(historyRecords));
+        return true;
+      } catch (e) {
+        showToast('No hay espacio suficiente para guardar el historial en este teléfono.', 3500);
+        return false;
+      }
+    }
+
+    function makeReportId() {
+      if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      return 'rpt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    }
+
+    function reportFormData() {
+      const data = {};
+      FIELDS.forEach(key => data[key] = key === 'estatus' ? $('estatus').value : val(key));
+      data.fechaReporte = $('fechaReporte').value || localDateISO();
+      return data;
+    }
+
+    function saveGeneratedReport() {
+      const data = reportFormData();
+      const text = buildReport();
+      const dateKey = data.fechaReporte || localDateISO();
+      const fingerprint = JSON.stringify({ dateKey, data, text });
+      let existing = historyRecords.find(r => r.id === currentReportId);
+      if (existing && existing.syncStatus === 'synced' && existing.fingerprint !== fingerprint) {
+        // Un reporte ya sincronizado es inmutable: una modificación genera un registro nuevo.
+        existing = null;
+        currentReportId = null;
+      }
+      if (existing) {
+        existing.data = data; existing.text = text; existing.dateKey = dateKey;
+        existing.fingerprint = fingerprint;
+      } else {
+        currentReportId = makeReportId();
+        historyRecords.unshift({
+          id: currentReportId,
+          createdAt: new Date().toISOString(),
+          dateKey, data, text, fingerprint,
+          syncStatus: 'pending'
+        });
+      }
+      saveReportHistory();
+      renderReportHistory();
+      syncReportHistory();
+    }
+
+    function formatHistoryDay(dateKey) {
+      const parts = String(dateKey || '').split('-').map(Number);
+      if (parts.length !== 3 || !parts.every(Number.isFinite)) return dateKey || 'Fecha desconocida';
+      const d = new Date(parts[0], parts[1] - 1, parts[2], 12);
+      return new Intl.DateTimeFormat('es-VE', { day:'numeric', month:'long', year:'numeric' }).format(d);
+    }
+
+    function renderReportHistory() {
+      const host = $('historyDays');
+      if (!host) return;
+      const grouped = {};
+      historyRecords.forEach(record => {
+        const key = record.dateKey || record.data?.fechaReporte || 'sin-fecha';
+        (grouped[key] ||= []).push(record);
+      });
+      const dates = Object.keys(grouped).sort((a,b) => b.localeCompare(a));
+      if (!dates.length) {
+        host.innerHTML = '<div class="history-empty">Todavía no hay reportes guardados.</div>';
+        return;
+      }
+      host.innerHTML = dates.map((dateKey, index) => {
+        const records = grouped[dateKey].slice().sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        const items = records.map(record => {
+          const safeText = escapeReportHTML(record.text || '');
+          const time = record.createdAt ? new Date(record.createdAt).toLocaleTimeString('es-VE', {hour:'2-digit',minute:'2-digit'}) : '';
+          const state = record.syncStatus === 'synced' ? 'Sincronizado' : 'Pendiente de sincronizar';
+          return `<article class="history-record"><div class="history-meta">${state}${time ? ' · Guardado a las ' + escapeReportHTML(time) : ''}</div><pre>${safeText}</pre><button type="button" class="btn btn-copy history-copy" data-report-id="${escapeReportHTML(record.id)}">Copiar reporte</button></article>`;
+        }).join('');
+        return `<details class="history-day" ${index === 0 ? 'open' : ''}><summary>${escapeReportHTML(formatHistoryDay(dateKey))} · ${records.length} reporte${records.length === 1 ? '' : 's'}</summary><div class="history-day-body">${items}</div></details>`;
+      }).join('');
+    }
+
+    async function syncReportHistory() {
+      if (historySyncRunning || !navigator.onLine) return;
+      historySyncRunning = true;
+      const status = $('historySyncStatus');
+      if (status) status.textContent = 'Sincronizando historial…';
+      try {
+        const pending = historyRecords.filter(r => r.syncStatus !== 'synced');
+        if (pending.length) {
+          const upload = await fetch(REPORTS_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reports: pending.map(({id,createdAt,dateKey,data,text}) => ({id,createdAt,dateKey,data,text})) })
+          });
+          const uploadData = await upload.json().catch(() => ({}));
+          if (!upload.ok || !uploadData.ok) throw new Error(uploadData.error || 'No se pudieron enviar los reportes pendientes.');
+        }
+        const download = await fetch(REPORTS_API, { method:'GET', cache:'no-store' });
+        const downloadData = await download.json().catch(() => ({}));
+        if (!download.ok || !downloadData.ok || !Array.isArray(downloadData.reports)) {
+          throw new Error(downloadData.error || 'No se pudo descargar el historial compartido.');
+        }
+        const byId = new Map(historyRecords.map(r => [r.id, r]));
+        downloadData.reports.forEach(remote => {
+          if (!remote || !remote.id) return;
+          const local = byId.get(remote.id);
+          if (local) {
+            // El servidor conserva la primera versión aceptada para ese ID.
+            local.createdAt = remote.createdAt;
+            local.dateKey = remote.dateKey;
+            local.data = remote.data;
+            local.text = remote.text;
+            local.syncStatus = 'synced';
+          } else {
+            const record = {...remote, syncStatus:'synced'};
+            historyRecords.push(record);
+            byId.set(record.id, record);
+          }
+        });
+        // Si la carga respondió correctamente, los IDs enviados ya existen en el servidor.
+        pending.forEach(r => { const local = byId.get(r.id); if (local) local.syncStatus = 'synced'; });
+        saveReportHistory();
+        if (status) status.textContent = `Historial sincronizado. ${historyRecords.length} reportes disponibles en este teléfono.`;
+        renderReportHistory();
+      } catch (error) {
+        if (status) status.textContent = 'Sin conexión con el historial compartido. Los reportes nuevos siguen guardados en este teléfono y se reintentarán automáticamente.';
+      } finally {
+        historySyncRunning = false;
+      }
+    }
+
+    $('openHistory').addEventListener('click', () => {
+      $('historyPanel').hidden = false;
+      $('historyPanel').scrollIntoView({behavior:'smooth', block:'start'});
+      renderReportHistory();
+      syncReportHistory();
+    });
+    $('historyClose').addEventListener('click', () => { $('historyPanel').hidden = true; });
+    $('historyRefresh').addEventListener('click', syncReportHistory);
+    $('historyDays').addEventListener('click', event => {
+      const button = event.target.closest('.history-copy');
+      if (!button) return;
+      const record = historyRecords.find(r => r.id === button.dataset.reportId);
+      if (record) {
+        const text = record.text || '';
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast('Reporte copiado.')).catch(() => fallbackCopyText(text));
+        else fallbackCopyText(text);
+      }
+    });
+    window.addEventListener('online', syncReportHistory);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncReportHistory(); });
+    renderReportHistory();
+    // Reintento automático al abrir la aplicación.
+    setTimeout(syncReportHistory, 1800);
+
     const waUrl = (text) => 'https://wa.me/?text=' + encodeURIComponent(text);
 
     // Regenera el texto desde el formulario y deja el enlace de WhatsApp actualizado.
@@ -741,6 +933,7 @@ Estatus del equipo: ${estatus}`;
     $('btnGenerar').addEventListener('click', () => {
       if (!validate()) return;
       refreshReport();
+      saveGeneratedReport();
       updateShareHint();
       $('reportPreviewSection').style.display = 'block';
       $('reportPreviewSection').scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -886,6 +1079,7 @@ Estatus del equipo: ${estatus}`;
       if (tieneDatos && !confirm('¿Desea iniciar un nuevo reporte? Se borrarán todos los datos y fotos ingresadas.')) return;
 
       $('reportForm').reset();
+      currentReportId = null;
       setTodayDate();
       FIELDS.forEach(f => $(f).classList.remove('invalid'));
       clearPhotos();
