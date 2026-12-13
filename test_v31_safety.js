@@ -1,0 +1,18 @@
+'use strict';
+const fs=require('fs');
+const inventory=fs.readFileSync('inventario-app.js','utf8');
+const index=fs.readFileSync('index.html','utf8');
+const worker=fs.readFileSync('WORKER_CHET_V31_COMPLETO.js','utf8');
+const sw=fs.readFileSync('sw.js','utf8');
+if(inventory.includes("fetch('./respaldo-recuperacion-v23.json'")) throw Error('Automatic recovery still imports the old v23 backup');
+if(inventory.includes('localStorage.getItem(LEGACY_PENDING_KEY)')) throw Error('Legacy pending backup is still auto-imported');
+if(!inventory.includes('seedIdentities.has(identity)') || !inventory.includes('!seedLooseKeys.has(seedLooseKey(r))')) throw Error('Seed baseline exclusion missing');
+if(!inventory.includes('arr.findIndex(other=>sameEquipment(other,r))===i')) throw Error('Import dedupe does not use conservative equipment identity');
+if(!index.includes('HISTORY_DB_NAME') || !index.includes('indexedDB.open')) throw Error('IndexedDB history persistence missing');
+if(!index.includes('offset+=10') || !index.includes('dayRows.slice(offset,offset+10)')) throw Error('History batch upload missing');
+if(!index.includes('historyServiceFilter') || !index.includes('historyFrom') || !index.includes('historyTo')) throw Error('History filters missing');
+if(!worker.includes('async function handleReportsGet(request, env, headers)')) throw Error('Paginated Worker GET signature missing');
+if(!worker.includes('per_page=25&page=${requestedPage}')) throw Error('Worker history pagination missing');
+if(!worker.includes('handleReportsGet(request, env, headers)')) throw Error('Worker route call signature not updated');
+if(!sw.includes("const VERSION = 'v31'")) throw Error('Service worker cache version not updated');
+console.log('OK: v31 safety checks passed');

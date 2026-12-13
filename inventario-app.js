@@ -4,14 +4,16 @@ const DELETED_KEY='inventario_chet_deleted_v1';
 const HISTORY_KEY='inventario_chet_registration_history_v1';
 const SYNC_URL='https://chetia.joseblanco092.workers.dev/inventario';
 const SYNC_META_KEY='inventario_chet_sync_meta_v5';
-const LEGACY_PENDING_KEY='inventario_chet_local_pre_migracion_v1';
-const PENDING_LOCAL_KEY='inventario_chet_local_pre_migracion_v1';
+const LEGACY_PENDING_KEY='inventario_chet_local_pre_migracion_v1'; // Se conserva para recuperación manual; nunca se importa automáticamente.
+const LEGACY_REVIEW_KEY='inventario_chet_migracion_revision_v1';
+const SEED_IDS_KEY='inventario_chet_seed_ids_v1';
 const CATALOG_ID='__chet_catalogo_servicios_v1__';
 const HEADERS=['Servicio','Equipo','Marca','Modelo','Serial','N.º de bien / nacional','Estatus','Empresa / observaciones','Hoja de origen','Fila de origen','Revisión'];
 const EDITABLE=HEADERS.slice(0,8);
 const INITIAL_SERVICES=['UCI Adultos','UCI Pediátrico','Quirófano de Adultos','Quirófano Pediátrico','Emergencia Adulto','Emergencia Pediátrica','Quirófano de Neurocirugía','Quirófano de Tryor','Quirófano de ORL'];
 let records=[], deletedRecords=[], registrationHistory=[], selectedId=null, serviceCatalog=[...INITIAL_SERVICES], catalogUpdatedAt=1;
 let inventorySha=null, syncBusy=false, syncAgain=false, syncReady=false;
+let seedRecordIds=new Set();
 let lastSyncMessage='Sincronización pendiente';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -216,7 +218,7 @@ function mergeFirstMigration(remoteRows,localSnapshot){
  return {rows:mergeInventories(out,[]),pendingReview,stats:{added,completed,matched,ambiguous}};
 }
 function applySyncedRows(rows){
- const list=rows||[],catalog=list.find(r=>r._metaType==='serviceCatalog'||r._id===CATALOG_ID);
+ const list=rows||[];seedRecordIds.clear();try{localStorage.removeItem(SEED_IDS_KEY)}catch{};const catalog=list.find(r=>r._metaType==='serviceCatalog'||r._id===CATALOG_ID);
  if(catalog&&Array.isArray(catalog.servicios)){serviceCatalog=[...new Set(catalog.servicios.map(canonicalService).filter(Boolean))];catalogUpdatedAt=Number(catalog._syncUpdatedAt||1)}
  registrationHistory=list.filter(r=>r&&r._metaType==='registrationEvent'&&!r._deleted).sort((a,b)=>String(b.registeredAt||'').localeCompare(String(a.registeredAt||'')));
  records=list.filter(r=>r._id!==CATALOG_ID&&r._metaType!=='serviceCatalog'&&r._metaType!=='registrationEvent'&&!r._deleted);
@@ -240,17 +242,24 @@ async function syncInventory(){
    let mergedRemote;
    const migrationState=localStorage.getItem(SYNC_META_KEY);
    if(!migrationState&&hasCentralData){
-    // Recupera tanto la copia local viva como el respaldo que v18 dejó pendiente.
-    let legacy={records:[],deletedRecords:[],services:[]};
-    try{const p=JSON.parse(localStorage.getItem(LEGACY_PENDING_KEY)||'null');if(p&&Array.isArray(p.records))legacy=p}catch{}
-    const current={records:[...records],deletedRecords:[...deletedRecords],services:[...serviceCatalog]};
-    const snapshot={records:[...(legacy.records||[]),...(current.records||[])],deletedRecords:[...(legacy.deletedRecords||[]),...(current.deletedRecords||[])],services:[...(legacy.services||[]),...(current.services||[])]};
-    // Recuperación única: repone los 386 equipos del respaldo previo a v22.
-    // El archivo contiene solo equipos activos; no importa las 1.336 marcas antiguas.
-    try{
-     const recoveryResponse=await fetch('./respaldo-recuperacion-v23.json',{cache:'no-store'});
-     if(recoveryResponse.ok){const recovery=await recoveryResponse.json();if(Array.isArray(recovery.records))snapshot.records=[...recovery.records,...snapshot.records];}
-    }catch(recoveryError){console.warn('No se pudo cargar el respaldo de recuperación v23:',recoveryError)}
+    // Migración segura: NUNCA se importa automáticamente respaldo-recuperacion-v23.json.
+    // En instalaciones nuevas, inventario-inicial.json es solo una plantilla local y
+    // no debe reintroducir equipos antiguos en una base central que ya tiene datos.
+    // El antiguo buffer pre-migración se conserva intacto para recuperación manual,
+    // pero no se fusiona automáticamente porque puede contener equipos obsoletos.
+    const baselineIds=new Set();
+    try{const ids=JSON.parse(localStorage.getItem(SEED_IDS_KEY)||'[]');if(Array.isArray(ids))ids.forEach(id=>baselineIds.add(String(id)))}catch{}
+    // Compatibilidad con instalaciones v30 o anteriores que ya guardaron la plantilla
+    // en localStorage pero todavía no tenían la lista de IDs semilla.
+    const seedFingerprints=new Set(),seedIdentities=new Set(),seedLooseKeys=new Set();
+    const seedLooseKey=r=>['Equipo','Marca','Modelo','Serial','N.º de bien / nacional','Hoja de origen','Fila de origen'].map(h=>norm(r&&r[h])).join('|');
+    try{const seedResponse=await fetch('./inventario-inicial.json',{cache:'no-store'});if(seedResponse.ok){const seedRows=await seedResponse.json();if(Array.isArray(seedRows))seedRows.forEach(r=>{const fp=stableLegacyId(r),identity=equipmentIdentity(r),loose=seedLooseKey(r);if(fp)seedFingerprints.add(fp);if(identity)seedIdentities.add(identity);if(loose.replace(/[|]/g,''))seedLooseKeys.add(loose)})}}catch(seedError){console.warn('No se pudo comparar la plantilla inicial:',seedError)}
+    const current={
+     records:records.filter(r=>{const identity=equipmentIdentity(r);return !baselineIds.has(String(r._id))&&!seedFingerprints.has(stableLegacyId(r))&&!(identity&&seedIdentities.has(identity))&&!seedLooseKeys.has(seedLooseKey(r))}),
+     deletedRecords:[...deletedRecords],
+     services:[...serviceCatalog]
+    };
+    const snapshot={records:[...(current.records||[])],deletedRecords:[...(current.deletedRecords||[])],services:[...(current.services||[])]};
     const migrated=mergeFirstMigration(remoteRows,snapshot);
     mergedRemote=mergeInventories(historyRows(),migrated.rows);
     setSyncStatus(`Migrando datos locales: ${migrated.stats.added} nuevos, ${migrated.stats.completed} completados, ${migrated.stats.matched} existentes${migrated.stats.ambiguous?' · '+migrated.stats.ambiguous+' pendientes de revisión':''}…`);
@@ -262,8 +271,8 @@ async function syncInventory(){
     inventorySha=saved.sha;
     localStorage.setItem(SYNC_META_KEY,'automatic-local-migration-v5');
     if(migrated.pendingReview&&migrated.pendingReview.length){
-     localStorage.setItem(LEGACY_PENDING_KEY,JSON.stringify({records:migrated.pendingReview,deletedRecords:[],services:snapshot.services||[],needsReview:true,savedAt:Date.now()}));
-    }else localStorage.removeItem(LEGACY_PENDING_KEY);
+     localStorage.setItem(LEGACY_REVIEW_KEY,JSON.stringify({records:migrated.pendingReview,needsReview:true,savedAt:Date.now()}));
+    }
     applySyncedRows(mergedRemote);render();completed=true;
    }else if(!hasCentralData){
     // Si el repositorio está vacío, esta instalación aporta su inventario completo.
@@ -289,11 +298,14 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 async function init(){
  try{
   const saved=localStorage.getItem(DATA_KEY);
-  if(saved)records=JSON.parse(saved);else{const r=await fetch('./inventario-inicial.json');if(!r.ok)throw Error('No se pudo cargar el inventario inicial');records=await r.json()}
+  let loadedBundledSeed=false;
+  if(saved)records=JSON.parse(saved);else{const r=await fetch('./inventario-inicial.json');if(!r.ok)throw Error('No se pudo cargar el inventario inicial');records=await r.json();loadedBundledSeed=true}
   try{deletedRecords=JSON.parse(localStorage.getItem(DELETED_KEY)||'[]')}catch{deletedRecords=[]}
   try{registrationHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');if(!Array.isArray(registrationHistory))registrationHistory=[]}catch{registrationHistory=[]}
   try{const sv=JSON.parse(localStorage.getItem('inventario_chet_services_v1')||'[]');if(Array.isArray(sv)&&sv.length)serviceCatalog=sv}catch{}
   records=records.filter(r=>!r._deleted&&r._metaType!=='registrationEvent'&&r._metaType!=='serviceCatalog').map(r=>({...r,_id:r._id||uid(),_syncUpdatedAt:r._syncUpdatedAt||1}));
+  if(loadedBundledSeed){seedRecordIds=new Set(records.map(r=>String(r._id)));localStorage.setItem(SEED_IDS_KEY,JSON.stringify([...seedRecordIds]));}
+  else{try{const ids=JSON.parse(localStorage.getItem(SEED_IDS_KEY)||'[]');if(Array.isArray(ids))seedRecordIds=new Set(ids.map(String))}catch{}}
   deletedRecords=deletedRecords.map(r=>({...r,_deleted:true,_id:r._id||uid(),_syncUpdatedAt:r._syncUpdatedAt||1}));
   normalizeAllServices();normalizeStatuses();localStorage.setItem(DATA_KEY,JSON.stringify(records));localStorage.setItem(DELETED_KEY,JSON.stringify(deletedRecords));
   render();await syncInventory();syncReady=true;
@@ -316,7 +328,8 @@ function closeModal(which){
 }
 function openForm(id=null){selectedId=id;const r=id?records.find(x=>x._id===id):{};$('formTitle').textContent=id?'Editar equipo':'Agregar equipo';$('formFields').innerHTML=EDITABLE.map((h,i)=>{const full=(i===0||i===7)?' full':'';const val=String(r?.[h]??'');let field;if(h==='Servicio'){field=`<select id="f${i}" name="${esc(h)}" required><option value="">Selecciona un servicio</option>${services().map(s=>`<option value="${esc(s)}" ${val===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`}else if(h==='Estatus'){const status=canonicalStatus(val);field=`<select id="f${i}" name="${esc(h)}" required><option value="">Selecciona un estatus</option>${VALID_STATUSES.map(x=>`<option value="${x}" ${status===x?'selected':''}>${x}</option>`).join('')}</select>`}else if(h==='Empresa / observaciones'){field=`<textarea id="f${i}" name="${esc(h)}">${esc(val)}</textarea>`}else{field=`<input id="f${i}" name="${esc(h)}" value="${esc(val)}" ${i===1?'required':''} ${h==='Serial'?'autocomplete="off"':''}>`}return `<div class="field${full}"><label for="f${i}">${esc(h)}${i===1?' *':''}</label>${field}</div>`}).join('');$('duplicateWarning').classList.add('hidden');$('formModal').classList.remove('hidden')}
 function getFormData(){const o={};EDITABLE.forEach((h,i)=>o[h]=$(`f${i}`).value.trim());o.Estatus=canonicalStatus(o.Estatus);return o}
-function duplicateMatches(data,exceptId){const serial=usableIdentifier(data.Serial),asset=usableIdentifier(data['N.º de bien / nacional']);if(!serial&&!asset)return [];return records.filter(r=>r._id!==exceptId&&((serial&&usableIdentifier(r.Serial)===serial)||(asset&&usableIdentifier(r['N.º de bien / nacional'])===asset)))}
+function identityConflict(a,b){const as=usableIdentifier(a&&a.Serial),bs=usableIdentifier(b&&b.Serial),aa=usableIdentifier(a&&a['N.º de bien / nacional']),ba=usableIdentifier(b&&b['N.º de bien / nacional']);return Boolean((as&&bs&&as===bs&&aa&&ba&&aa!==ba)||(aa&&ba&&aa===ba&&as&&bs&&as!==bs))}
+function duplicateMatches(data,exceptId){return records.filter(r=>r._id!==exceptId&&(sameEquipment(r,data)||identityConflict(r,data)))}
 $('equipmentForm').addEventListener('submit',e=>{e.preventDefault();const data=getFormData();const dup=duplicateMatches(data,selectedId);if(dup.length){const details=dup.slice(0,4).map(r=>`${r.Equipo||'Equipo'} (Serial ${r.Serial||'—'}, bien ${r['N.º de bien / nacional']||'—'})`).join('; ');const proceed=confirm(`Atención: coincide el serial o el bien nacional con otro registro:\n${details}\n\n¿Deseas guardar de todas formas?`);if(!proceed)return}
  if(selectedId){const i=records.findIndex(r=>r._id===selectedId);records[i]=touchRecord({...records[i],...data});toast('Equipo actualizado correctamente')}else{records.unshift(touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,''])),...data,'Hoja de origen':'Registro en aplicación','Fila de origen':'','Revisión':'',_id:uid()}));addRegistrationEvent(data,'Registro manual');toast('Equipo agregado al inventario')}
  persist();closeModal('form');if(selectedId)openDetail(selectedId);});
@@ -459,7 +472,7 @@ $('importFile').addEventListener('change',async e=>{
   else throw Error('Formato no compatible. Usa XLSX, DOCX, CSV, TXT o PDF.');
   found=found.map(normalizeImportedRow).filter(r=>r.Equipo);
   // Consolidar posibles duplicados dentro del propio documento.
-  const seen=new Set();found=found.filter(r=>{const k=norm(r.Serial)||norm(r['N.º de bien / nacional'])||norm(r.Equipo+'|'+r.Modelo);if(!k)return false;if(seen.has(k))return false;seen.add(k);return true});
+  found=found.filter((r,i,arr)=>{const identity=equipmentIdentity(r);if(!identity)return true;return arr.findIndex(other=>sameEquipment(other,r))===i});
   if(!found.length)throw Error('No pude identificar equipos. Comprueba que el documento contenga nombres de equipos o una tabla con sus datos.');
   pendingImports=found.map((r,i)=>({...r,_importId:'imp-'+i,_dup:duplicateMatches(r).length>0}));
   showImportPreview(file.name);

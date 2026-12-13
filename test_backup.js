@@ -148,7 +148,7 @@ function mergeFirstMigration(remoteRows,localSnapshot){
 }
 
 const fs=require('fs');
-const source=JSON.parse(fs.readFileSync('/mnt/data/v22work/backup_records.json','utf8'));
+const source=JSON.parse(fs.readFileSync(require('path').join(__dirname,'backup_records.json'),'utf8'));
 const remote=source.map((r,i)=>({...r,_id:'cloud-'+i}));
 const local=source.map((r,i)=>({...r,_id:'phone-'+i}));
 const result=mergeFirstMigration(remote,{records:local,services:[]});

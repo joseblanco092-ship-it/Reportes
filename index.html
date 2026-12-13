@@ -125,6 +125,9 @@
     .btn-reset:hover { background-color: rgba(100,116,139,.15); }
 
     .history-toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .history-filters { display:grid; gap:9px; margin-top:12px; }
+    .history-filters .row { gap:9px; }
+    .history-filters label { margin:0 0 4px; font-size:.78rem; }
     .history-day { border:1px solid var(--border-color); border-radius:8px; margin:10px 0; overflow:hidden; background:var(--bg-card); }
     .history-day summary { cursor:pointer; padding:13px 14px; font-weight:700; color:var(--text-main); background:var(--bg-soft); }
     .history-day-body { padding:12px; }
@@ -338,8 +341,14 @@
   <section class="card" id="historyPanel" hidden aria-label="Historial de reportes">
     <div class="section-title">Historial de reportes técnicos</div>
     <p class="hint" style="text-align:left">Los reportes se agrupan por la fecha indicada en cada reporte. Seleccione un día para consultar sus registros.</p>
+    <div class="history-filters">
+      <input type="text" id="historySearch" placeholder="Buscar equipo, marca, serial o texto…" aria-label="Buscar en el historial">
+      <select id="historyServiceFilter" aria-label="Filtrar por servicio"><option value="">Todos los servicios</option></select>
+      <div class="row"><div><label for="historyFrom">Desde</label><input type="date" id="historyFrom"></div><div><label for="historyTo">Hasta</label><input type="date" id="historyTo"></div></div>
+    </div>
     <div class="history-toolbar">
       <button type="button" class="btn btn-primary" id="historyRefresh">Actualizar historial</button>
+      <button type="button" class="btn btn-reset" id="historyClearFilters">Limpiar filtros</button>
       <button type="button" class="btn btn-reset" id="historyClose">Volver</button>
     </div>
     <div class="history-status" id="historySyncStatus">Historial local.</div>
@@ -731,22 +740,52 @@ Estatus del equipo: ${estatus}`;
     let currentReportId = null;
     let historyRecords = loadReportHistory();
     let historySyncRunning = false;
+    const HISTORY_DB_NAME = 'chet_reportes_historial';
+    const HISTORY_DB_STORE = 'reportes';
+    let historyDb = null;
 
     function loadReportHistory() {
-      try {
-        const value = JSON.parse(localStorage.getItem(REPORT_HISTORY_KEY) || '[]');
-        return Array.isArray(value) ? value : [];
-      } catch (e) { return []; }
+      try { const value = JSON.parse(localStorage.getItem(REPORT_HISTORY_KEY) || '[]'); return Array.isArray(value) ? value : []; }
+      catch (e) { return []; }
     }
 
-    function saveReportHistory() {
+    function openHistoryDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('IndexedDB no disponible'));
+        const request = indexedDB.open(HISTORY_DB_NAME, 1);
+        request.onupgradeneeded = () => { const db = request.result; if (!db.objectStoreNames.contains(HISTORY_DB_STORE)) db.createObjectStore(HISTORY_DB_STORE); };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('No se pudo abrir IndexedDB'));
+      });
+    }
+
+    function idbReadAll(db) {
+      return new Promise((resolve, reject) => { const tx=db.transaction(HISTORY_DB_STORE,'readonly'); const req=tx.objectStore(HISTORY_DB_STORE).get('all'); req.onsuccess=()=>resolve(Array.isArray(req.result)?req.result:[]); req.onerror=()=>reject(req.error); });
+    }
+
+    function idbWriteAll(db, rows) {
+      return new Promise((resolve, reject) => { const tx=db.transaction(HISTORY_DB_STORE,'readwrite'); tx.objectStore(HISTORY_DB_STORE).put(rows,'all'); tx.oncomplete=()=>resolve(true); tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error||new Error('No se pudo guardar el historial')); });
+    }
+
+    const historyStorageReady = (async () => {
       try {
-        localStorage.setItem(REPORT_HISTORY_KEY, JSON.stringify(historyRecords));
-        return true;
-      } catch (e) {
-        showToast('No hay espacio suficiente para guardar el historial en este teléfono.', 3500);
-        return false;
-      }
+        historyDb = await openHistoryDB();
+        const stored = await idbReadAll(historyDb);
+        const map = new Map(stored.map(r => [r.id, r]));
+        // Migra datos anteriores y conserva cualquier registro que solo exista en localStorage.
+        for (const row of loadReportHistory()) if (row && row.id && !map.has(row.id)) map.set(row.id,row);
+        historyRecords = [...map.values()].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+        await idbWriteAll(historyDb, historyRecords);
+      } catch (error) { console.warn('Historial usando almacenamiento local de respaldo:', error); }
+      renderReportHistory();
+      return true;
+    })();
+
+    async function saveReportHistory() {
+      let saved = false;
+      try { if (historyDb) { await idbWriteAll(historyDb, historyRecords); saved = true; } } catch (e) { console.warn('No se pudo guardar en IndexedDB:', e); }
+      try { localStorage.setItem(REPORT_HISTORY_KEY, JSON.stringify(historyRecords)); saved = true; } catch (e) { if (!saved) showToast('No hay espacio suficiente para guardar el historial en este teléfono.', 3500); }
+      return saved;
     }
 
     function makeReportId() {
@@ -761,7 +800,7 @@ Estatus del equipo: ${estatus}`;
       return data;
     }
 
-    function saveGeneratedReport() {
+    async function saveGeneratedReport() {
       const data = reportFormData();
       const text = buildReport();
       const dateKey = data.fechaReporte || localDateISO();
@@ -784,7 +823,7 @@ Estatus del equipo: ${estatus}`;
           syncStatus: 'pending'
         });
       }
-      saveReportHistory();
+      await saveReportHistory();
       renderReportHistory();
       syncReportHistory();
     }
@@ -799,25 +838,41 @@ Estatus del equipo: ${estatus}`;
     function renderReportHistory() {
       const host = $('historyDays');
       if (!host) return;
-      const grouped = {};
-      historyRecords.forEach(record => {
-        const key = record.dateKey || record.data?.fechaReporte || 'sin-fecha';
-        (grouped[key] ||= []).push(record);
+      const q = String($('historySearch')?.value || '').trim().toLocaleLowerCase('es');
+      const service = $('historyServiceFilter')?.value || '';
+      const from = $('historyFrom')?.value || '';
+      const to = $('historyTo')?.value || '';
+      const filtered = historyRecords.filter(record => {
+        const date = String(record.dateKey || record.data?.fechaReporte || '');
+        const svc = String(record.data?.servicio || '');
+        if (service && svc !== service) return false;
+        if (from && date < from) return false;
+        if (to && date > to) return false;
+        if (q) {
+          const haystack = [record.text, record.data?.equipo, record.data?.marca, record.data?.modelo, record.data?.serial, record.data?.bienNacional, record.data?.servicio].join(' ').toLocaleLowerCase('es');
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
       });
-      const dates = Object.keys(grouped).sort((a,b) => b.localeCompare(a));
-      if (!dates.length) {
-        host.innerHTML = '<div class="history-empty">Todavía no hay reportes guardados.</div>';
-        return;
-      }
-      host.innerHTML = dates.map((dateKey, index) => {
-        const records = grouped[dateKey].slice().sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-        const items = records.map(record => {
-          const safeText = escapeReportHTML(record.text || '');
-          const time = record.createdAt ? new Date(record.createdAt).toLocaleTimeString('es-VE', {hour:'2-digit',minute:'2-digit'}) : '';
-          const state = record.syncStatus === 'synced' ? 'Sincronizado' : 'Pendiente de sincronizar';
-          return `<article class="history-record"><div class="history-meta">${state}${time ? ' · Guardado a las ' + escapeReportHTML(time) : ''}</div><pre>${safeText}</pre><button type="button" class="btn btn-copy history-copy" data-report-id="${escapeReportHTML(record.id)}">Copiar reporte</button></article>`;
+      const services = [...new Set(historyRecords.map(r => String(r.data?.servicio || '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+      const select = $('historyServiceFilter');
+      if (select) { const current=select.value; select.innerHTML='<option value="">Todos los servicios</option>'+services.map(v=>`<option value="${escapeReportHTML(v)}">${escapeReportHTML(v)}</option>`).join(''); if(services.includes(current))select.value=current; }
+      const pendingCount = historyRecords.filter(r => r.syncStatus !== 'synced').length;
+      const status = $('historySyncStatus');
+      if (status && !historySyncRunning) status.textContent = `Total: ${historyRecords.length} reportes · ${pendingCount} pendientes de sincronizar · ${filtered.length} coinciden con los filtros.`;
+      const grouped = {};
+      filtered.forEach(record => { const key=record.dateKey || record.data?.fechaReporte || 'sin-fecha'; (grouped[key] ||= []).push(record); });
+      const dates = Object.keys(grouped).sort((a,b)=>b.localeCompare(a));
+      if (!dates.length) { host.innerHTML='<div class="history-empty">No hay reportes que coincidan con la búsqueda.</div>'; return; }
+      host.innerHTML = dates.map((dateKey,index)=>{
+        const records=grouped[dateKey].slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+        const items=records.map(record=>{
+          const safeText=escapeReportHTML(record.text||'');
+          const time=record.createdAt?new Date(record.createdAt).toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'}):'';
+          const state=record.syncStatus==='synced'?'Sincronizado':'Pendiente de sincronizar';
+          return `<article class="history-record"><div class="history-meta">${state}${time?' · Guardado a las '+escapeReportHTML(time):''}</div><pre>${safeText}</pre><button type="button" class="btn btn-copy history-copy" data-report-id="${escapeReportHTML(record.id)}">Copiar reporte</button></article>`;
         }).join('');
-        return `<details class="history-day" ${index === 0 ? 'open' : ''}><summary>${escapeReportHTML(formatHistoryDay(dateKey))} · ${records.length} reporte${records.length === 1 ? '' : 's'}</summary><div class="history-day-body">${items}</div></details>`;
+        return `<details class="history-day" ${index===0?'open':''}><summary>${escapeReportHTML(formatHistoryDay(dateKey))} · ${records.length} reporte${records.length===1?'':'s'}</summary><div class="history-day-body">${items}</div></details>`;
       }).join('');
     }
 
@@ -827,23 +882,32 @@ Estatus del equipo: ${estatus}`;
       const status = $('historySyncStatus');
       if (status) status.textContent = 'Sincronizando historial…';
       try {
+        await historyStorageReady;
         const pending = historyRecords.filter(r => r.syncStatus !== 'synced');
-        if (pending.length) {
-          const upload = await fetch(REPORTS_API, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ reports: pending.map(({id,createdAt,dateKey,data,text}) => ({id,createdAt,dateKey,data,text})) })
-          });
-          const uploadData = await upload.json().catch(() => ({}));
-          if (!upload.ok || !uploadData.ok) throw new Error(uploadData.error || 'No se pudieron enviar los reportes pendientes.');
+        // Agrupa por día y envía lotes de 10: reduce tamaño y subsolicitudes del Worker.
+        const pendingByDay=new Map();
+        pending.forEach(r=>{const day=r.dateKey||r.data?.fechaReporte||'sin-fecha';if(!pendingByDay.has(day))pendingByDay.set(day,[]);pendingByDay.get(day).push(r)});
+        for (const [,dayRows] of pendingByDay) {
+          for (let offset=0; offset<dayRows.length; offset+=10) {
+            const batch=dayRows.slice(offset,offset+10);
+            const upload=await fetch(REPORTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports:batch.map(({id,createdAt,dateKey,data,text})=>({id,createdAt,dateKey,data,text}))})});
+            const uploadData=await upload.json().catch(()=>({}));
+            if(!upload.ok||!uploadData.ok)throw new Error(uploadData.error||'No se pudo enviar un lote del historial.');
+            const ids=new Set(batch.map(r=>r.id));
+            historyRecords.forEach(r=>{if(ids.has(r.id))r.syncStatus='synced'});
+            await saveReportHistory();
+          }
         }
-        const download = await fetch(REPORTS_API, { method:'GET', cache:'no-store' });
-        const downloadData = await download.json().catch(() => ({}));
-        if (!download.ok || !downloadData.ok || !Array.isArray(downloadData.reports)) {
-          throw new Error(downloadData.error || 'No se pudo descargar el historial compartido.');
+        // El Worker entrega 25 días por página para respetar los límites de subsolicitudes.
+        let downloadReports=[]; let page=1; let more=true;
+        while(more && page<=400){
+          const download=await fetch(`${REPORTS_API}?page=${page}`,{method:'GET',cache:'no-store'});
+          const downloadData=await download.json().catch(()=>({}));
+          if(!download.ok||!downloadData.ok||!Array.isArray(downloadData.reports))throw new Error(downloadData.error||'No se pudo descargar el historial compartido.');
+          downloadReports.push(...downloadData.reports); more=Boolean(downloadData.nextPage); page=downloadData.nextPage||0;
         }
         const byId = new Map(historyRecords.map(r => [r.id, r]));
-        downloadData.reports.forEach(remote => {
+        downloadReports.forEach(remote => {
           if (!remote || !remote.id) return;
           const local = byId.get(remote.id);
           if (local) {
@@ -859,13 +923,11 @@ Estatus del equipo: ${estatus}`;
             byId.set(record.id, record);
           }
         });
-        // Si la carga respondió correctamente, los IDs enviados ya existen en el servidor.
-        pending.forEach(r => { const local = byId.get(r.id); if (local) local.syncStatus = 'synced'; });
         saveReportHistory();
         if (status) status.textContent = `Historial sincronizado. ${historyRecords.length} reportes disponibles en este teléfono.`;
         renderReportHistory();
       } catch (error) {
-        if (status) status.textContent = 'Sin conexión con el historial compartido. Los reportes nuevos siguen guardados en este teléfono y se reintentarán automáticamente.';
+        if (status) status.textContent = `No se pudo sincronizar: ${String(error.message || 'error de conexión').slice(0,180)}. Los reportes pendientes siguen guardados en este teléfono y se reintentarán automáticamente.`;
       } finally {
         historySyncRunning = false;
       }
@@ -879,6 +941,8 @@ Estatus del equipo: ${estatus}`;
     });
     $('historyClose').addEventListener('click', () => { $('historyPanel').hidden = true; });
     $('historyRefresh').addEventListener('click', syncReportHistory);
+    ['historySearch','historyServiceFilter','historyFrom','historyTo'].forEach(id=>$(id).addEventListener(id==='historySearch'?'input':'change',renderReportHistory));
+    $('historyClearFilters').addEventListener('click',()=>{ $('historySearch').value='';$('historyServiceFilter').value='';$('historyFrom').value='';$('historyTo').value='';renderReportHistory(); });
     $('historyDays').addEventListener('click', event => {
       const button = event.target.closest('.history-copy');
       if (!button) return;
@@ -892,6 +956,7 @@ Estatus del equipo: ${estatus}`;
     window.addEventListener('online', syncReportHistory);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) syncReportHistory(); });
     renderReportHistory();
+    historyStorageReady.then(()=>{renderReportHistory();syncReportHistory()});
     // Reintento automático al abrir la aplicación.
     setTimeout(syncReportHistory, 1800);
 

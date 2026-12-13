@@ -24,6 +24,6 @@ if(migrated.rows.filter(x=>x._metaType==='registrationEvent').length!==1)throw E
 if(migrated.rows.filter(x=>!x._metaType&&!x._deleted).length!==1)throw Error('migration treated history as equipment');
 console.log('OK: history survives merge and first migration without changing equipment count');`;
 const context={console,Date,Math,Set,Map,JSON};vm.runInNewContext(code,context);
-const html=fs.readFileSync('inventario.html','utf8');
-for(const id of ['historyBtn','historyModal','historySearch','historyService','historyFrom','historyTo','historyResults'])if(!html.includes(`id="${id}"`))throw Error('Missing HTML control '+id);
+const html=fs.readFileSync('index.html','utf8');
+for(const id of ['openHistory','historyPanel','historySearch','historyServiceFilter','historyFrom','historyTo','historyDays'])if(!html.includes(`id="${id}"`))throw Error('Missing HTML control '+id);
 console.log('OK: history UI controls exist');
