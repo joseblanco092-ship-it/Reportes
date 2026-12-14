@@ -18,3 +18,7 @@
 
 /* Exportación de informes Excel */
 .export-card{width:min(620px,100%)}.export-option{padding:16px;border:1px solid var(--line);border-radius:13px;background:#f8fafc}.export-option label{display:block;font-size:12px;font-weight:800;color:var(--navy);margin-bottom:8px}.export-option select{width:100%;border:1px solid #cfd9e4;border-radius:10px;padding:12px;background:#fff;color:var(--ink);font:inherit;font-size:14px}.export-preview{font-size:12px;color:var(--blue);font-weight:700;margin:10px 0 0}.export-features{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.export-features span{font-size:11px;color:#526579;padding:9px 10px;background:#f5f8fb;border-radius:8px}@media(max-width:600px){.export-features{grid-template-columns:1fr}.export-card .modal-actions .btn{width:100%}}
+
+/* Recomendaciones en vivo del inventario */
+.suggestion-help{font-size:10px;color:var(--muted);line-height:1.35}
+.form-grid input[list]{background-color:#fbfdff}

@@ -835,17 +835,63 @@ Estatus del equipo: ${estatus}`;
       return new Intl.DateTimeFormat('es-VE', { day:'numeric', month:'long', year:'numeric' }).format(d);
     }
 
+    // El filtro del historial utiliza el catálogo compartido del inventario,
+    // nunca los textos libres escritos en reportes de prueba.
+    const HISTORY_DEFAULT_SERVICES = [
+      'UCI Adultos','UCI Pediátrico','Quirófano de Adultos','Quirófano Pediátrico',
+      'Emergencia Adulto','Emergencia Pediátrica','Quirófano de Neurocirugía',
+      'Quirófano de Tryor','Quirófano de ORL'
+    ];
+
+    function historyServiceKey(value) {
+      let key = String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('es').replace(/[.]/g, '').replace(/\s+/g, ' ').trim();
+      key = key.replace(/^equipos(?: medicos)?(?: de)?\s+/, '');
+      key = key.replace(/^quirofano(?:\s+de)+\s*/, 'quirofano ');
+      const aliases = {
+        'uci':'uci adultos','uci adulto':'uci adultos','u c i':'uci adultos',
+        'quirofano adulto':'quirofano adultos','quirofano de adulto':'quirofano adultos',
+        'quirofano pediatria':'quirofano pediatrico',
+        'quirofano trauma':'quirofano tryor'
+      };
+      return aliases[key] || key;
+    }
+
+    function getHistoryInventoryServices() {
+      try {
+        const stored = JSON.parse(localStorage.getItem('inventario_chet_services_v1') || 'null');
+        if (Array.isArray(stored)) {
+          const cleaned = [...new Set(stored.map(v => String(v || '').trim()).filter(Boolean))];
+          if (cleaned.length) return cleaned.sort((a,b)=>a.localeCompare(b,'es'));
+        }
+      } catch (error) { console.warn('No se pudo leer el catálogo de servicios del inventario:', error); }
+      return [...HISTORY_DEFAULT_SERVICES];
+    }
+
+    function matchHistoryInventoryService(rawValue, services) {
+      const key = historyServiceKey(rawValue);
+      if (!key) return '';
+      return services.find(service => historyServiceKey(service) === key) || '';
+    }
+
     function renderReportHistory() {
       const host = $('historyDays');
       if (!host) return;
       const q = String($('historySearch')?.value || '').trim().toLocaleLowerCase('es');
-      const service = $('historyServiceFilter')?.value || '';
+      const services = getHistoryInventoryServices();
+      const select = $('historyServiceFilter');
+      if (select) {
+        const current = select.value;
+        select.innerHTML = '<option value="">Todos los servicios</option>' + services.map(v => `<option value="${escapeReportHTML(v)}">${escapeReportHTML(v)}</option>`).join('');
+        if (services.includes(current)) select.value = current;
+      }
+      const service = select?.value || '';
       const from = $('historyFrom')?.value || '';
       const to = $('historyTo')?.value || '';
       const filtered = historyRecords.filter(record => {
         const date = String(record.dateKey || record.data?.fechaReporte || '');
         const svc = String(record.data?.servicio || '');
-        if (service && svc !== service) return false;
+        if (service && matchHistoryInventoryService(svc, services) !== service) return false;
         if (from && date < from) return false;
         if (to && date > to) return false;
         if (q) {
@@ -854,9 +900,6 @@ Estatus del equipo: ${estatus}`;
         }
         return true;
       });
-      const services = [...new Set(historyRecords.map(r => String(r.data?.servicio || '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
-      const select = $('historyServiceFilter');
-      if (select) { const current=select.value; select.innerHTML='<option value="">Todos los servicios</option>'+services.map(v=>`<option value="${escapeReportHTML(v)}">${escapeReportHTML(v)}</option>`).join(''); if(services.includes(current))select.value=current; }
       const pendingCount = historyRecords.filter(r => r.syncStatus !== 'synced').length;
       const status = $('historySyncStatus');
       if (status && !historySyncRunning) status.textContent = `Total: ${historyRecords.length} reportes · ${pendingCount} pendientes de sincronizar · ${filtered.length} coinciden con los filtros.`;

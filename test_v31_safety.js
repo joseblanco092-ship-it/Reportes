@@ -14,5 +14,8 @@ if(!index.includes('historyServiceFilter') || !index.includes('historyFrom') || 
 if(!worker.includes('async function handleReportsGet(request, env, headers)')) throw Error('Paginated Worker GET signature missing');
 if(!worker.includes('per_page=25&page=${requestedPage}')) throw Error('Worker history pagination missing');
 if(!worker.includes('handleReportsGet(request, env, headers)')) throw Error('Worker route call signature not updated');
-if(!sw.includes("const VERSION = 'v31'")) throw Error('Service worker cache version not updated');
-console.log('OK: v31 safety checks passed');
+if(!sw.includes("const VERSION = 'v32'")) throw Error('Service worker cache version not updated');
+if(!inventory.includes('function updateSmartSuggestions()')) throw Error('Live inventory suggestions missing');
+if(!inventory.includes(`uniqueFieldValues('Marca',matchingEquipment)`)) throw Error("Brand suggestions are not filtered by equipment");
+if(!inventory.includes(`uniqueFieldValues('Modelo',r=>matchingEquipment(r)&&(!brand||norm(r.Marca)===norm(brand)))`)) throw Error("Model suggestions are not filtered by equipment and brand");
+console.log('OK: v32 safety and live suggestion checks passed');
