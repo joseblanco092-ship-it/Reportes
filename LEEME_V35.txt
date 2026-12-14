@@ -1,0 +1,9 @@
+ELECTROMEDICINA CHET - VERSION 35
+
+NORMALIZACION DE MAYUSCULAS Y MINUSCULAS
+- Servicio, equipo, marca y modelo se guardan con inicial mayuscula y resto en minuscula.
+- Si el valor coincide con uno del inventario/catalogo, se conserva la forma canonica ya registrada.
+- Se aplica a formularios de reportes, inventario y registros importados.
+- Serial y Bien Nacional se conservan exactamente como fueron escritos.
+- Las observaciones y narraciones tecnicas no se modifican.
+- No se eliminan registros ni se modifica el Worker.

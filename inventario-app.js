@@ -19,6 +19,25 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.]/g,'').replace(/\s+/g,' ').trim();
 const VALID_STATUSES=['OPERATIVO','INOPERATIVO','DESINCORPORADO'];
+function sentenceCaseText(raw){
+ const value=String(raw??'').trim().replace(/\s+/g,' ');
+ if(!value)return '';
+ const lower=value.toLocaleLowerCase('es');
+ return lower.charAt(0).toLocaleUpperCase('es')+lower.slice(1);
+}
+function normalizeEquipmentText(record){
+ let changed=false;
+ const fields=['Equipo','Marca','Modelo'];
+ for(const field of fields){
+  const old=String(record[field]??'');
+  const next=sentenceCaseText(old);
+  if(old!==next){record[field]=next;changed=true}
+ }
+ if(record.Servicio){const next=canonicalService(record.Servicio);if(record.Servicio!==next){record.Servicio=next;changed=true}}
+ // Serial y número de Bien Nacional son identificadores: se conservan exactamente.
+ if(changed)record._syncUpdatedAt=Math.max(Date.now(),Number(record._syncUpdatedAt||0)+1);
+ return changed;
+}
 function canonicalStatus(raw){const n=norm(raw);if(!n)return '';if(n.includes('desincorpor')||n==='baja definitiva'||n==='dado de baja')return 'DESINCORPORADO';if(n.includes('inoper')||n.includes('fuera de servicio')||n.includes('pendiente por repuesto')||n.includes('pendiente por evaluacion')||n==='no operativo'||n.includes('falla')||n.includes('danado')||n.includes('no pasa calibracion')||n.includes('requiere actualizacion')||n.includes('falta de circuito'))return 'INOPERATIVO';if(n==='operativo'||n==='operativa'||n.includes('operativo con observaciones')||n==='funcionando'||n==='en funcionamiento')return 'OPERATIVO';return ''}
 function normalizeStatuses(){records.forEach(r=>{r.Estatus=canonicalStatus(r.Estatus)})}
 const uid=()=>`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`;
@@ -54,7 +73,7 @@ function canonicalService(raw){
  return n.replace(/\b\w/g,c=>c.toUpperCase());
 }
 function normalizeAllServices(){
- records.forEach(r=>{if(r.Servicio)r.Servicio=canonicalService(r.Servicio)});
+ records.forEach(r=>normalizeEquipmentText(r));
  const before=JSON.stringify(serviceCatalog);
  const all=[...INITIAL_SERVICES,...records.map(r=>r.Servicio).filter(Boolean),...serviceCatalog].map(canonicalService);
  serviceCatalog=[...new Set(all)].sort((a,b)=>a.localeCompare(b,'es'));
@@ -340,7 +359,7 @@ function updateSmartSuggestions(){
  if(modelList)modelList.innerHTML=suggestionOptions(modelValues);
 }
 function openForm(id=null){selectedId=id;const r=id?records.find(x=>x._id===id):{};$('formTitle').textContent=id?'Editar equipo':'Agregar equipo';$('formFields').innerHTML=EDITABLE.map((h,i)=>{const full=(i===0||i===7)?' full':'';const val=String(r?.[h]??'');let field;if(h==='Servicio'){field=`<select id="f${i}" name="${esc(h)}" required><option value="">Selecciona un servicio</option>${services().map(s=>`<option value="${esc(s)}" ${val===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`}else if(h==='Estatus'){const status=canonicalStatus(val);field=`<select id="f${i}" name="${esc(h)}" required><option value="">Selecciona un estatus</option>${VALID_STATUSES.map(x=>`<option value="${x}" ${status===x?'selected':''}>${x}</option>`).join('')}</select>`}else if(h==='Empresa / observaciones'){field=`<textarea id="f${i}" name="${esc(h)}">${esc(val)}</textarea>`}else{const smart=i===1?' list="suggest-equipment"':i===2?' list="suggest-brand"':i===3?' list="suggest-model"':'';field=`<input id="f${i}" name="${esc(h)}" value="${esc(val)}" ${i===1?'required':''}${smart} ${h==='Serial'?'autocomplete="off"':''}>${i===1?'<datalist id="suggest-equipment"></datalist>':i===2?'<datalist id="suggest-brand"></datalist>':i===3?'<datalist id="suggest-model"></datalist>':''}`}return `<div class="field${full}"><label for="f${i}">${esc(h)}${i===1?' *':''}</label>${field}</div>`}).join('');updateSmartSuggestions();$('duplicateWarning').classList.add('hidden');$('formModal').classList.remove('hidden')}
-function getFormData(){const o={};EDITABLE.forEach((h,i)=>o[h]=$(`f${i}`).value.trim());o.Estatus=canonicalStatus(o.Estatus);return o}
+function getFormData(){const o={};EDITABLE.forEach((h,i)=>o[h]=$(`f${i}`).value.trim());o.Servicio=canonicalService(o.Servicio);['Equipo','Marca','Modelo'].forEach(h=>o[h]=sentenceCaseText(o[h]));o.Estatus=canonicalStatus(o.Estatus);return o}
 function identityConflict(a,b){const as=usableIdentifier(a&&a.Serial),bs=usableIdentifier(b&&b.Serial),aa=usableIdentifier(a&&a['N.º de bien / nacional']),ba=usableIdentifier(b&&b['N.º de bien / nacional']);return Boolean((as&&bs&&as===bs&&aa&&ba&&aa!==ba)||(aa&&ba&&aa===ba&&as&&bs&&as!==bs))}
 function duplicateMatches(data,exceptId){return records.filter(r=>r._id!==exceptId&&(sameEquipment(r,data)||identityConflict(r,data)))}
 $('formFields').addEventListener('input',e=>{if(['f1','f2','f3'].includes(e.target.id))updateSmartSuggestions()});
@@ -536,10 +555,10 @@ function normalizeImportedRow(raw){
  const out=Object.fromEntries(HEADERS.map(h=>[h,'']));
  for(const [k,v] of Object.entries(raw||{})){
   const key=normalizeHeader(k),val=String(v??'').trim();
-  if(key==='servicio')out.Servicio=val;
-  else if(key==='equipo')out.Equipo=val;
-  else if(key==='marca')out.Marca=val;
-  else if(key==='modelo')out.Modelo=val;
+  if(key==='servicio')out.Servicio=canonicalService(val);
+  else if(key==='equipo')out.Equipo=sentenceCaseText(val);
+  else if(key==='marca')out.Marca=sentenceCaseText(val);
+  else if(key==='modelo')out.Modelo=sentenceCaseText(val);
   else if(key==='serial')out.Serial=val;
   else if(key==='bien')out['N.º de bien / nacional']=val;
   else if(key==='estatus')out.Estatus=val;

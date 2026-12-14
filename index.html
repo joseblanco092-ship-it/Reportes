@@ -400,6 +400,34 @@
       return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .toLocaleLowerCase('es').replace(/[.]/g, '').replace(/\s+/g, ' ').trim();
     }
+    function reportSentenceCase(value) {
+      const clean = String(value || '').trim().replace(/\s+/g, ' ');
+      if (!clean) return '';
+      const lower = clean.toLocaleLowerCase('es');
+      return lower.charAt(0).toLocaleUpperCase('es') + lower.slice(1);
+    }
+    function reportCanonicalValue(field, value) {
+      const clean = String(value || '').trim();
+      if (!clean) return '';
+      const rows = readReportInventory();
+      if (field === 'servicio') {
+        let services = [];
+        try { const saved = JSON.parse(localStorage.getItem(REPORT_SERVICES_KEY) || '[]'); if (Array.isArray(saved)) services = saved; } catch (error) {}
+        const all = reportUnique([...REPORT_DEFAULT_SERVICES, ...services, ...rows.map(r => r.Servicio)]);
+        const match = all.find(item => reportNorm(item) === reportNorm(clean));
+        return match || reportSentenceCase(clean);
+      }
+      const map = { equipo: 'Equipo', marca: 'Marca', modelo: 'Modelo' };
+      const fieldName = map[field];
+      const match = fieldName ? rows.map(r => String(r[fieldName] || '').trim()).find(item => item && reportNorm(item) === reportNorm(clean)) : '';
+      return match || reportSentenceCase(clean);
+    }
+    function normalizeReportIdentityFields() {
+      ['servicio', 'equipo', 'marca', 'modelo'].forEach(id => {
+        const field = $(id);
+        if (field) field.value = reportCanonicalValue(id, field.value);
+      });
+    }
     function reportUnique(values) {
       const seen = new Set();
       return values.map(v => String(v || '').trim()).filter(v => {
@@ -438,6 +466,10 @@
       if (!field) return;
       field.addEventListener('input', updateReportSuggestions);
       field.addEventListener('focus', updateReportSuggestions);
+      field.addEventListener('blur', () => {
+        field.value = reportCanonicalValue(id, field.value);
+        updateReportSuggestions();
+      });
     });
     window.addEventListener('storage', event => {
       if (event.key === REPORT_INVENTORY_KEY || event.key === REPORT_SERVICES_KEY) updateReportSuggestions();
@@ -849,6 +881,7 @@ Estatus del equipo: ${estatus}`;
     }
 
     function reportFormData() {
+      normalizeReportIdentityFields();
       const data = {};
       FIELDS.forEach(key => data[key] = key === 'estatus' ? $('estatus').value : val(key));
       data.fechaReporte = $('fechaReporte').value || localDateISO();
