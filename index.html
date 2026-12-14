@@ -232,24 +232,24 @@
 
         <div class="form-group">
           <label for="servicio">1. Servicio: <span class="req">*</span></label>
-          <input type="text" id="servicio" placeholder="Ej. UCI Adultos, Quirófano 2, Imagenología">
+          <input type="text" id="servicio" list="report-service-suggestions" placeholder="Ej. UCI Adultos, Quirófano 2, Imagenología"><datalist id="report-service-suggestions"></datalist>
         </div>
 
         <div class="section-title">Identificación del equipo</div>
 
         <div class="form-group">
           <label for="equipo">2. Equipo: <span class="req">*</span></label>
-          <input type="text" id="equipo" placeholder="Ej. Monitor de Signos Vitales, Ventilador Mecánico">
+          <input type="text" id="equipo" list="report-equipment-suggestions" placeholder="Ej. Monitor de Signos Vitales, Ventilador Mecánico"><datalist id="report-equipment-suggestions"></datalist>
         </div>
 
         <div class="row">
           <div class="form-group">
             <label for="marca">3. Marca:</label>
-            <input type="text" id="marca" placeholder="Ej. Philips, Dräger, Mindray">
+            <input type="text" id="marca" list="report-brand-suggestions" placeholder="Ej. Philips, Dräger, Mindray"><datalist id="report-brand-suggestions"></datalist>
           </div>
           <div class="form-group">
             <label for="modelo">4. Modelo:</label>
-            <input type="text" id="modelo" placeholder="Ej. IntelliVue MX450">
+            <input type="text" id="modelo" list="report-model-suggestions" placeholder="Ej. IntelliVue MX450"><datalist id="report-model-suggestions"></datalist>
           </div>
         </div>
 
@@ -387,6 +387,61 @@
     }
 
     const val = (id) => $(id).value.trim();
+
+    // Sugerencias compartidas con el inventario local sincronizado.
+    const REPORT_INVENTORY_KEY = 'inventario_chet_records_v1';
+    const REPORT_SERVICES_KEY = 'inventario_chet_services_v1';
+    const REPORT_DEFAULT_SERVICES = [
+      'UCI Adultos','UCI Pediátrico','Quirófano de Adultos','Quirófano Pediátrico',
+      'Emergencia Adulto','Emergencia Pediátrica','Quirófano de Neurocirugía',
+      'Quirófano de Tryor','Quirófano de ORL'
+    ];
+    function reportNorm(value) {
+      return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('es').replace(/[.]/g, '').replace(/\s+/g, ' ').trim();
+    }
+    function reportUnique(values) {
+      const seen = new Set();
+      return values.map(v => String(v || '').trim()).filter(v => {
+        const key = reportNorm(v);
+        if (!key || seen.has(key)) return false;
+        seen.add(key); return true;
+      }).sort((a,b) => a.localeCompare(b, 'es'));
+    }
+    function readReportInventory() {
+      try {
+        const rows = JSON.parse(localStorage.getItem(REPORT_INVENTORY_KEY) || '[]');
+        return Array.isArray(rows) ? rows.filter(r => r && typeof r === 'object' && !r._deleted && !r._metaType) : [];
+      } catch (error) { console.warn('No se pudo leer el inventario para las sugerencias:', error); return []; }
+    }
+    function fillReportDatalist(id, values) {
+      const list = $(id);
+      if (list) list.innerHTML = reportUnique(values).map(v => `<option value="${escapeReportHTML(v)}"></option>`).join('');
+    }
+    function updateReportSuggestions() {
+      const rows = readReportInventory();
+      const equipment = val('equipo'), brand = val('marca');
+      const matchesEquipment = row => !equipment || reportNorm(row.Equipo).includes(reportNorm(equipment));
+      const matchesBrand = row => !brand || reportNorm(row.Marca) === reportNorm(brand);
+      let services = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(REPORT_SERVICES_KEY) || '[]');
+        if (Array.isArray(saved)) services = saved;
+      } catch (error) {}
+      fillReportDatalist('report-service-suggestions', [...REPORT_DEFAULT_SERVICES, ...services]);
+      fillReportDatalist('report-equipment-suggestions', rows.map(r => r.Equipo));
+      fillReportDatalist('report-brand-suggestions', rows.filter(matchesEquipment).map(r => r.Marca));
+      fillReportDatalist('report-model-suggestions', rows.filter(r => matchesEquipment(r) && matchesBrand(r)).map(r => r.Modelo));
+    }
+    ['servicio','equipo','marca','modelo'].forEach(id => {
+      const field = $(id);
+      if (!field) return;
+      field.addEventListener('input', updateReportSuggestions);
+      field.addEventListener('focus', updateReportSuggestions);
+    });
+    window.addEventListener('storage', event => {
+      if (event.key === REPORT_INVENTORY_KEY || event.key === REPORT_SERVICES_KEY) updateReportSuggestions();
+    });
     function localDateISO(date = new Date()) {
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -1214,6 +1269,7 @@ Estatus del equipo: ${estatus}`;
     // ---------- Inicio ----------
     clearDraft();   // cada vez que se abre el archivo empieza un reporte nuevo
     updateShareHint();
+    updateReportSuggestions();
 
     // ---------- Splash: se oculta al terminar de cargar, sin bloquear la app ----------
     (function () {
