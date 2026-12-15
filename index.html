@@ -54,11 +54,7 @@
 
     body { background-color: var(--bg-body); color: var(--text-main); padding: 16px 12px 40px; line-height: 1.5; }
     .container { max-width: 640px; margin: 0 auto; }
-    .top-bar { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
-    .theme-toggle .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#dc2626; margin-left:6px; vertical-align:middle; }
-    #weeklyPanel[hidden] { display:none !important; }
-    #weeklyPanel textarea, #weeklyPanel input[type=text] { width:100%; }
-    .weekly-preview { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:.86rem; border:1px solid var(--border-color); border-radius:7px; padding:12px; margin-top:12px; max-height:420px; overflow:auto; background:var(--bg-soft); color:var(--text-main); }
+    .top-bar { display: flex; justify-content: flex-end; }
     .theme-toggle { background: transparent; color: var(--secondary); border: 1px solid var(--border-color); border-radius: 6px; padding: 7px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
     header { text-align: center; margin: 4px 0 20px; }
     header h1 { font-size: 1.3rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; }
@@ -219,7 +215,7 @@
     <p class="splash-credit">Desarrollado por: Jose Blanco</p>
   </div>
   <div class="container">
-    <div class="top-bar"><button type="button" class="theme-toggle" id="openWeekly">Informe semanal<span class="dot" id="weeklyDot" hidden></span></button><button type="button" class="theme-toggle" id="openHistory">Historial</button><button type="button" class="theme-toggle" id="openInventory">Inventario</button><button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button></div>
+    <div class="top-bar"><button type="button" class="theme-toggle" id="openHistory">Historial</button><button type="button" class="theme-toggle" id="openInventory">Inventario</button><button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button></div>
     <header>
       <h1>Generador de Reportes Técnicos</h1>
       <p>Mantenimiento de equipos médicos</p>
@@ -357,22 +353,6 @@
     </div>
     <div class="history-status" id="historySyncStatus">Historial local.</div>
     <div id="historyDays"></div>
-  </section>
-
-  <section class="card" id="weeklyPanel" hidden aria-label="Informe semanal">
-    <div class="section-title">Informe semanal de Electromedicina</div>
-    <p class="hint" style="text-align:left">Se arma solo con los reportes guardados en el historial de la semana elegida (lunes a domingo), separados automáticamente en mantenimiento preventivo y correctivo.</p>
-    <div class="form-group"><label for="weeklyDate">Semana que contiene el día:</label><input type="date" id="weeklyDate"></div>
-    <div class="form-group"><label for="weeklyDocDate">Fecha del informe:</label><input type="date" id="weeklyDocDate"></div>
-    <div class="form-group"><label for="weeklyTo">Para:</label><input type="text" id="weeklyTo" placeholder="Ing. Vrenda Delgado / Director (a) General de Infraestructura INSALUD"></div>
-    <div class="form-group"><label for="weeklyFrom">De:</label><input type="text" id="weeklyFrom" placeholder="Ing Maritza Colina/ Coordinador de Electromedicina CHET"></div>
-    <div class="history-status" id="weeklyStatus"></div>
-    <div class="weekly-preview" id="weeklyPreview"></div>
-    <div class="history-toolbar">
-      <button type="button" class="btn btn-primary" id="weeklyDownload">Descargar Word (.doc)</button>
-      <button type="button" class="btn btn-copy" id="weeklyCopy">Copiar texto</button>
-      <button type="button" class="btn btn-reset" id="weeklyClose">Volver</button>
-    </div>
   </section>
 
   <section id="inventoryPanel" aria-label="Inventario electromédico" hidden>
@@ -807,6 +787,7 @@
 
     // ---------- Reporte (formato original) ----------
     function buildReport() {
+      const fecha = formatDateForReport($('fechaReporte').value);
       const servicio = val('servicio');
       const equipo = val('equipo');
       const marca = val('marca');
@@ -819,7 +800,10 @@
       const rec = val('recomendaciones');
 
       let txt =
-`Servicio: ${servicio}
+`REPORTE DE TRABAJO DIARIO
+
+Fecha: ${fecha}
+Servicio: ${servicio}
 Equipo: ${equipo}
 Marca: ${marca}
 Modelo: ${modelo}
@@ -1106,167 +1090,6 @@ Estatus del equipo: ${estatus}`;
     historyStorageReady.then(()=>{renderReportHistory();syncReportHistory()});
     // Reintento automático al abrir la aplicación.
     setTimeout(syncReportHistory, 1800);
-
-    // ---------- Informe semanal (formato del informe de Electromedicina) ----------
-    const WEEKLY_CFG_KEY = 'chet_informe_semanal_cfg_v1';
-    const WEEKLY_DONE_KEY = 'chet_informe_semanal_hecho_v1';
-    const WEEKLY_DEFAULT_TO = 'Ing. Vrenda Delgado / Director (a) General de Infraestructura INSALUD';
-    const WEEKLY_DEFAULT_FROM = 'Ing Maritza Colina/ Coordinador de Electromedicina CHET';
-    // Requerimientos fijos: se repiten en todos los informes. Para cambiarlos, edite esta lista.
-    const WEEKLY_REQUIREMENTS = [
-      'Brazaletes de una via para Monitores de signos vitales requeridos en diferentes areas del hospital',
-      'Brazaletes de dos vias y pera para activar tensiometros aneroides',
-      'Accesorios para monitores de signos vitales : sensor de saturación de Oxigeno, cables de paciente para ECG, brazaletes de adultos de una vía, sensores para capnografia',
-      'Fuelle y sensores de flujo para maquina de anestesia marca Ohmeda del servicio Quirófano de Niños.',
-      'Circuitos de paciente originales para ventilador de volumen, marca: Versamed, modelo: Ivent 201.',
-      'Carbones de varias medidas para centrifugas',
-      'Productos para realizar mantenimiento a MICROSCOPIOS: Hisopos, alcohol, acetona, limpiador electronico, desengrasante, aceite 3 en 1.',
-      'Estaño, silicón, pega loka, teipe negro de electricista.'
-    ];
-    const MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-
-    function weeklyLoad(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v ?? fallback; } catch (e) { return fallback; } }
-    function weeklySave(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
-    function isoToDate(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
-    function weekRange(iso) {
-      const d = isoToDate(iso);
-      const back = (d.getDay() + 6) % 7;            // lunes = 0
-      const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - back);
-      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-      return { start: localDateISO(start), end: localDateISO(end), friday: localDateISO(new Date(start.getFullYear(), start.getMonth(), start.getDate() + 4)) };
-    }
-    function weeklyRecords(iso) {
-      const { start, end } = weekRange(iso);
-      return historyRecords
-        .filter(r => { const k = String(r.dateKey || r.data?.fechaReporte || ''); return k >= start && k <= end; })
-        .sort((a, b) => String(a.dateKey || '').localeCompare(String(b.dateKey || '')) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
-    }
-    // Clasificación automática, solo por "Trabajos realizados" (la falla reportada no influye):
-    // CORRECTIVO = se reparó, cambió, reemplazó, sustituyó, soldó, reconectó o instaló algo.
-    // PREVENTIVO = solo revisión, limpieza, pruebas o ajustes. Una negación ("no fue necesario cambiar...") no cuenta.
-    const WEEKLY_REPAIR_RE = /\b(repar|remplaz|reemplaz|sustitu|cambi[oae]|recambi|soldad|solder|soldo|conectar|reconect|instal|restaur|reprogram|rebobin)/gi;
-    function weeklyType(record) {
-      const d = record.data || {};
-      const work = String(d.trabajos || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
-      let m;
-      WEEKLY_REPAIR_RE.lastIndex = 0;
-      while ((m = WEEKLY_REPAIR_RE.exec(work))) {
-        const clause = work.slice(0, m.index).split(/[.;,\n]/).pop();
-        if (!/\b(no|sin|ni|tampoco)\b/i.test(clause)) return 'Correctivo';
-      }
-      return 'Preventivo';
-    }
-    // Cada entrada empieza en Servicio; Fallas y Observaciones solo si tienen contenido.
-    function weeklyEntryLines(record) {
-      const d = record.data || {};
-      const lines = [['Servicio', d.servicio], ['Equipo', d.equipo], ['Marca', d.marca], ['Modelo', d.modelo], ['Serial', d.serial], ['Bien Nacional', d.bienNacional]];
-      if (String(d.fallas || '').trim()) lines.push(['Fallas reportadas', d.fallas, true]);
-      lines.push(['Trabajos realizados', d.trabajos, true]);
-      lines.push(['Estatus del equipo', d.estatus]);
-      if (String(d.recomendaciones || '').trim()) lines.push(['Observaciones / recomendaciones', d.recomendaciones, true]);
-      return lines;
-    }
-    function weeklyModel() {
-      const iso = $('weeklyDate').value || localDateISO();
-      const { start, end, friday } = weekRange(iso);
-      const docIso = $('weeklyDocDate').value || friday;
-      const docDate = isoToDate(docIso);
-      const dd = String(docDate.getDate()).padStart(2, '0'), mm = String(docDate.getMonth() + 1).padStart(2, '0'), yy = String(docDate.getFullYear()).slice(-2);
-      const recs = weeklyRecords(iso);
-      return { start, end, docDate, recs, prev: recs.filter(r => weeklyType(r) === 'Preventivo'), corr: recs.filter(r => weeklyType(r) === 'Correctivo'),
-        to: $('weeklyTo').value.trim() || WEEKLY_DEFAULT_TO,
-        from: $('weeklyFrom').value.trim() || WEEKLY_DEFAULT_FROM,
-        fecha: `${dd}/${mm}/${yy}` };
-    }
-    function weeklyText(m) {
-      const out = [`Para: ${m.to}`, `De: ${m.from}`, `Fecha: ${m.fecha}`, '', 'LOGROS DEL DEPARTAMENTO DE ELECTROMEDICINA', ''];
-      const block = (title, list) => {
-        out.push(title, '');
-        if (!list.length) { out.push('Sin registros esta semana.', ''); return; }
-        list.forEach(r => { weeklyEntryLines(r).forEach(([k, v, multi]) => out.push(multi ? `${k}:\n${v}` : `${k}: ${v}`)); out.push(''); });
-      };
-      block('MANTENIMIENTO PREVENTIVO', m.prev);
-      block('MANTENIMIENTO CORRECTIVO', m.corr);
-      out.push('REQUERIMIENTO', ...WEEKLY_REQUIREMENTS);
-      return out.join('\n');
-    }
-    function weeklyHTML(m) {
-      const e = escapeReportHTML;
-      const para = (t) => `<p style="margin:0;font-family:Arial;font-size:11pt">${t}</p>`;
-      const multi = (v) => e(v).replace(/\n/g, '<br>');
-      let h = para(`<b>Para:</b> ${e(m.to)}`) + para(`<b>De:</b> ${e(m.from)}`) + para(`<b>Fecha:</b> ${e(m.fecha)}`) + para('&nbsp;');
-      h += `<p style="font-family:Arial;font-size:12pt;font-weight:bold;text-align:center">LOGROS DEL DEPARTAMENTO DE ELECTROMEDICINA</p>`;
-      const block = (title, list) => {
-        h += `<p style="font-family:Arial;font-size:11pt;font-weight:bold;margin-top:14pt"><u>${title}</u></p>`;
-        if (!list.length) { h += para('<i>Sin registros esta semana.</i>'); return; }
-        list.forEach(r => {
-          weeklyEntryLines(r).forEach(([k, v, isMulti]) => { h += para(`<b>${e(k)}:</b>${isMulti ? '<br>' + multi(v) : ' ' + e(v)}`); });
-          h += para('&nbsp;');
-        });
-      };
-      block('MANTENIMIENTO PREVENTIVO', m.prev);
-      block('MANTENIMIENTO CORRECTIVO', m.corr);
-      h += `<p style="font-family:Arial;font-size:11pt;font-weight:bold;margin-top:14pt"><u>REQUERIMIENTO</u></p>`;
-      WEEKLY_REQUIREMENTS.forEach(x => { h += para(e(x)); });
-      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Informe semanal Electromedicina</title><style>@page{size:21.59cm 27.94cm;margin:2cm}</style></head><body>${h}</body></html>`;
-    }
-    function weeklyFileName(m) {
-      return `Informe_${String(m.docDate.getDate()).padStart(2, '0')}_de_${MESES_ES[m.docDate.getMonth()]}._Electromedicina.doc`;
-    }
-    function weeklyRender() {
-      const m = weeklyModel();
-      $('weeklyPreview').textContent = weeklyText(m);
-      $('weeklyStatus').textContent = `Semana del ${formatDateForReport(m.start)} al ${formatDateForReport(m.end)} · ${m.prev.length} preventivo${m.prev.length === 1 ? '' : 's'} · ${m.corr.length} correctivo${m.corr.length === 1 ? '' : 's'}.`;
-      return m;
-    }
-    function weeklySetDocDateFromWeek() { $('weeklyDocDate').value = weekRange($('weeklyDate').value || localDateISO()).friday; }
-    function weeklySaveCfg() { weeklySave(WEEKLY_CFG_KEY, { to: $('weeklyTo').value, from: $('weeklyFrom').value }); }
-    function weeklyMarkDone(m) {
-      const done = weeklyLoad(WEEKLY_DONE_KEY, []);
-      if (!done.includes(m.start)) { done.push(m.start); weeklySave(WEEKLY_DONE_KEY, done.slice(-60)); }
-      weeklyUpdateDot();
-    }
-    // Punto rojo en el botón si la semana anterior tiene reportes y aún no se ha descargado su informe.
-    function weeklyUpdateDot() {
-      const prev = new Date(); prev.setDate(prev.getDate() - 7);
-      const { start } = weekRange(localDateISO(prev));
-      const pending = weeklyRecords(start).length > 0 && !weeklyLoad(WEEKLY_DONE_KEY, []).includes(start);
-      $('weeklyDot').hidden = !pending;
-      return pending ? start : null;
-    }
-    $('openWeekly').addEventListener('click', () => {
-      const pendingStart = weeklyUpdateDot();
-      const cfg = weeklyLoad(WEEKLY_CFG_KEY, {});
-      $('weeklyTo').value = cfg.to || WEEKLY_DEFAULT_TO;
-      $('weeklyFrom').value = cfg.from || WEEKLY_DEFAULT_FROM;
-      $('weeklyDate').value = pendingStart || localDateISO();
-      weeklySetDocDateFromWeek();
-      $('weeklyPanel').hidden = false;
-      weeklyRender();
-      $('weeklyPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    $('weeklyClose').addEventListener('click', () => { $('weeklyPanel').hidden = true; });
-    $('weeklyDate').addEventListener('change', () => { weeklySetDocDateFromWeek(); weeklyRender(); });
-    $('weeklyDocDate').addEventListener('change', weeklyRender);
-    ['weeklyTo', 'weeklyFrom'].forEach(id => $(id).addEventListener('input', () => { weeklySaveCfg(); weeklyRender(); }));
-    $('weeklyCopy').addEventListener('click', () => {
-      const text = weeklyText(weeklyModel());
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast('Informe copiado.')).catch(() => fallbackCopyText(text));
-      else fallbackCopyText(text);
-    });
-    $('weeklyDownload').addEventListener('click', () => {
-      const m = weeklyModel();
-      const blob = new Blob(['﻿', weeklyHTML(m)], { type: 'application/msword' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = weeklyFileName(m);
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      weeklyMarkDone(m);
-      showToast('Informe descargado.');
-    });
-    historyStorageReady.then(weeklyUpdateDot);
-    weeklyUpdateDot();
 
     const waUrl = (text) => 'https://wa.me/?text=' + encodeURIComponent(text);
 
