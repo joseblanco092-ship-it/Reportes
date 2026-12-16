@@ -141,8 +141,11 @@ function mergeInventories(localRows,remoteRows){
   if(!old){map.set(r._id,r);continue}
   // Las marcas antiguas de limpieza/duplicados NO pueden borrar un equipo activo.
   // Solo una eliminación explícita del usuario tiene prioridad sobre el mismo ID.
-  if(old._deleted&&!r._deleted){if(old._deletedReason==='user-delete')continue;map.set(r._id,r);continue}
-  if(r._deleted&&!old._deleted){if(r._deletedReason==='user-delete'){map.set(r._id,r)}continue}
+  // Baja contra equipo activo con el mismo ID: gana lo más reciente (igual que en el servidor).
+  // Antes la copia activa "resucitaba" siempre, y cada teléfono que ya tenía la app mostraba equipos de más
+  // cuando entraba un teléfono nuevo y reemplazaba los IDs antiguos por IDs estables.
+  if(old._deleted&&!r._deleted){if(old._deletedReason==='user-delete')continue;if(Number(r._syncUpdatedAt||0)>Number(old._syncUpdatedAt||0))map.set(r._id,r);continue}
+  if(r._deleted&&!old._deleted){if(r._deletedReason==='user-delete'||Number(r._syncUpdatedAt||0)>=Number(old._syncUpdatedAt||0))map.set(r._id,r);continue}
   if(Boolean(old._deleted)!==Boolean(r._deleted))continue;
   if(!r._deleted){
    const preferred=Number(r._syncUpdatedAt||0)>Number(old._syncUpdatedAt||0)?r:old;
