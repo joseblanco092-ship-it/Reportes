@@ -18,7 +18,7 @@ let lastSyncMessage='Sincronización pendiente';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.]/g,'').replace(/\s+/g,' ').trim();
-const VALID_STATUSES=['OPERATIVO','INOPERATIVO','DESINCORPORADO'];
+const VALID_STATUSES=['OPERATIVO','INOPERATIVO','DESINCORPORADO','SIN INFORMACIÓN'];
 function sentenceCaseText(raw){
  const value=String(raw??'').trim().replace(/\s+/g,' ');
  if(!value)return '';
@@ -38,7 +38,7 @@ function normalizeEquipmentText(record){
  if(changed)record._syncUpdatedAt=Math.max(Date.now(),Number(record._syncUpdatedAt||0)+1);
  return changed;
 }
-function canonicalStatus(raw){const n=norm(raw);if(!n)return '';if(n.includes('desincorpor')||n==='baja definitiva'||n==='dado de baja')return 'DESINCORPORADO';if(n.includes('inoper')||n.includes('fuera de servicio')||n.includes('pendiente por repuesto')||n.includes('pendiente por evaluacion')||n==='no operativo'||n.includes('falla')||n.includes('danado')||n.includes('no pasa calibracion')||n.includes('requiere actualizacion')||n.includes('falta de circuito'))return 'INOPERATIVO';if(n==='operativo'||n==='operativa'||n.includes('operativo con observaciones')||n==='funcionando'||n==='en funcionamiento')return 'OPERATIVO';return ''}
+function canonicalStatus(raw){const n=norm(raw);if(!n)return '';if(n==='sin informacion'||n==='sin info'||n==='no informado'||n==='no hay informacion'||n==='sin datos')return 'SIN INFORMACIÓN';if(n.includes('desincorpor')||n==='baja definitiva'||n==='dado de baja')return 'DESINCORPORADO';if(n.includes('inoper')||n.includes('fuera de servicio')||n.includes('pendiente por repuesto')||n.includes('pendiente por evaluacion')||n==='no operativo'||n.includes('falla')||n.includes('danado')||n.includes('no pasa calibracion')||n.includes('requiere actualizacion')||n.includes('falta de circuito'))return 'INOPERATIVO';if(n==='operativo'||n==='operativa'||n.includes('operativo con observaciones')||n==='funcionando'||n==='en funcionamiento')return 'OPERATIVO';return ''}
 function normalizeStatuses(){records.forEach(r=>{r.Estatus=canonicalStatus(r.Estatus)})}
 const uid=()=>`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`;
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2800)}
@@ -428,13 +428,13 @@ function colName(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)
 function exportStyles(){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="10"/><color rgb="FF243447"/><name val="Aptos"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Aptos Display"/></font><font><b/><sz val="10"/><color rgb="FF24496B"/><name val="Aptos"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF173B5E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF0F6"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F4EC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFCEBEC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD7E0E8"/></left><right style="thin"><color rgb="FFD7E0E8"/></right><top style="thin"><color rgb="FFD7E0E8"/></top><bottom style="thin"><color rgb="FFD7E0E8"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0"/><xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="5" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`}
 function makeSheet(rows,serviceName){
  const now=new Date(),date=now.toLocaleDateString('es-VE'),time=now.toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'}),total=rows.length;
- const counts={OPERATIVO:0,INOPERATIVO:0,DESINCORPORADO:0};rows.forEach(r=>{const st=canonicalStatus(r.Estatus);if(counts[st]!==undefined)counts[st]++});
+ const counts={OPERATIVO:0,INOPERATIVO:0,DESINCORPORADO:0,'SIN INFORMACIÓN':0};rows.forEach(r=>{const st=canonicalStatus(r.Estatus);if(counts[st]!==undefined)counts[st]++});
  const cols=['Servicio','Equipo','Marca','Modelo','Serial','N.º de bien / nacional','Estatus','Empresa / observaciones'];let body='';
  const put=(r,c,v,style=0)=>{const ref=colName(c)+r;return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`};
  body+=`<row r="1" ht="34" customHeight="1">${put(1,1,'INVENTARIO DE EQUIPOS BIOMÉDICOS',1)}</row>`;
  body+=`<row r="2" ht="22" customHeight="1">${put(2,1,'ELECTROMEDICINA · CIUDAD HOSPITALARIA ENRIQUE TEJERA',2)}</row>`;
  body+=`<row r="3" ht="22">${put(3,1,'SERVICIO',3)}${put(3,2,serviceName,4)}${put(3,3,'FECHA DE EMISIÓN',3)}${put(3,4,`${date} · ${time}`,4)}${put(3,5,'TOTAL DE EQUIPOS',3)}${put(3,6,String(total),4)}${put(3,7,'OPERATIVOS',3)}${put(3,8,String(counts.OPERATIVO),7)}</row>`;
- body+=`<row r="4" ht="22">${put(4,1,'INOPERATIVOS',3)}${put(4,2,String(counts.INOPERATIVO),8)}${put(4,3,'DESINCORPORADOS',3)}${put(4,4,String(counts.DESINCORPORADO),9)}${put(4,5,'ÁREA RESPONSABLE',3)}${put(4,6,'ELECTROMEDICINA CHET',4)}</row>`;
+ body+=`<row r="4" ht="22">${put(4,1,'INOPERATIVOS',3)}${put(4,2,String(counts.INOPERATIVO),8)}${put(4,3,'DESINCORPORADOS',3)}${put(4,4,String(counts.DESINCORPORADO),9)}${put(4,5,'SIN INFORMACIÓN',3)}${put(4,6,String(counts['SIN INFORMACIÓN']),6)}${put(4,7,'ÁREA RESPONSABLE',3)}${put(4,8,'ELECTROMEDICINA CHET',4)}</row>`;
  body+=`<row r="5" ht="10"><c r="A5"/></row>`;
  body+=`<row r="6" ht="32" customHeight="1">${cols.map((h,i)=>put(6,i+1,h,5)).join('')}</row>`;
  rows.forEach((r,i)=>{const rn=i+7,vals=[r.Servicio,r.Equipo,r.Marca,r.Modelo,r.Serial,r['N.º de bien / nacional'],canonicalStatus(r.Estatus),r['Empresa / observaciones']];body+=`<row r="${rn}" ht="26" customHeight="1">${vals.map((v,j)=>put(rn,j+1,v??'',j===6?(canonicalStatus(v)==='OPERATIVO'?7:canonicalStatus(v)==='INOPERATIVO'?8:canonicalStatus(v)==='DESINCORPORADO'?9:6):6)).join('')}</row>`});
@@ -494,22 +494,22 @@ function inventoryDocxBody(rows,svcLabel,to,from,fechaCorta){
    +tr(head.map((h,i)=>cell(widths[i],h,{b:true,color:'FFFFFF',fill:'263375',center:true})).join(''),true)
    +body.map(r=>tr(r.map((c,i)=>cell(widths[i],c.t,c)).join(''))).join('')+'</w:tbl>';
  };
- const stMeta=st=>st==='OPERATIVO'?{fill:'E8F4EC',color:'18865B',b:true,center:true}:st==='INOPERATIVO'?{fill:'FCEBEC',color:'B83C42',b:true,center:true}:st==='DESINCORPORADO'?{fill:'EAF0F6',color:'526579',b:true,center:true}:{center:true};
- const count=list=>{const c={OPERATIVO:0,INOPERATIVO:0,DESINCORPORADO:0};list.forEach(r=>{const s=canonicalStatus(r.Estatus);if(c[s]!==undefined)c[s]++});return c};
+ const stMeta=st=>st==='OPERATIVO'?{fill:'E8F4EC',color:'18865B',b:true,center:true}:st==='INOPERATIVO'?{fill:'FCEBEC',color:'B83C42',b:true,center:true}:st==='DESINCORPORADO'?{fill:'EAF0F6',color:'526579',b:true,center:true}:st==='SIN INFORMACIÓN'?{fill:'FFF4D6',color:'8A6500',b:true,center:true}:{center:true};
+ const count=list=>{const c={OPERATIVO:0,INOPERATIVO:0,DESINCORPORADO:0,'SIN INFORMACIÓN':0};list.forEach(r=>{const s=canonicalStatus(r.Estatus);if(c[s]!==undefined)c[s]++});return c};
  const groups=new Map();rows.forEach(r=>{const k=r.Servicio||'Sin servicio';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)});
  const tot=count(rows);
  let b=par('',{...BOLD})+par('',{...BOLD});
  b+=par(run('Para:',{b:true})+run(' '+to,T))+par(run('De: ',{b:true})+run(from,T))+par(run('Fecha',{b:true})+run(': '+fechaCorta,T));
  b+=par(run('INVENTARIO DE EQUIPOS BIOMÉDICOS',BOLD),{...BOLD,before:120});
  b+=par(run('Servicio: ',BOLD)+run(svcLabel,T),{});
- b+=par(run(`Total de equipos: ${rows.length} · Operativos: ${tot.OPERATIVO} · Inoperativos: ${tot.INOPERATIVO} · Desincorporados: ${tot.DESINCORPORADO}`,T));
+ b+=par(run(`Total de equipos: ${rows.length} · Operativos: ${tot.OPERATIVO} · Inoperativos: ${tot.INOPERATIVO} · Desincorporados: ${tot.DESINCORPORADO} · Sin información: ${tot['SIN INFORMACIÓN']}`,T));
  b+=par('');
  if(groups.size>1){
   b+=par(run('RESUMEN POR SERVICIO',BOLD),{...BOLD,keep:true});
-  const W=[3659,900,1400,1500,1900];
-  const body=[...groups].map(([k,l])=>{const c=count(l);return [{t:k},{t:String(l.length),center:true},{t:String(c.OPERATIVO),center:true},{t:String(c.INOPERATIVO),center:true},{t:String(c.DESINCORPORADO),center:true}]});
-  body.push([{t:'TOTAL',b:true,fill:'EAF0F6'},{t:String(rows.length),b:true,center:true,fill:'EAF0F6'},{t:String(tot.OPERATIVO),b:true,center:true,fill:'EAF0F6'},{t:String(tot.INOPERATIVO),b:true,center:true,fill:'EAF0F6'},{t:String(tot.DESINCORPORADO),b:true,center:true,fill:'EAF0F6'}]);
-  b+=table(W,['Servicio','Total','Operativos','Inoperativos','Desincorporados'],body)+par('');
+  const W=[3159,800,1200,1300,1600,1500];
+  const body=[...groups].map(([k,l])=>{const c=count(l);return [{t:k},{t:String(l.length),center:true},{t:String(c.OPERATIVO),center:true},{t:String(c.INOPERATIVO),center:true},{t:String(c.DESINCORPORADO),center:true},{t:String(c['SIN INFORMACIÓN']),center:true}]});
+  body.push([{t:'TOTAL',b:true,fill:'EAF0F6'},{t:String(rows.length),b:true,center:true,fill:'EAF0F6'},{t:String(tot.OPERATIVO),b:true,center:true,fill:'EAF0F6'},{t:String(tot.INOPERATIVO),b:true,center:true,fill:'EAF0F6'},{t:String(tot.DESINCORPORADO),b:true,center:true,fill:'EAF0F6'},{t:String(tot['SIN INFORMACIÓN']),b:true,center:true,fill:'EAF0F6'}]);
+  b+=table(W,['Servicio','Total','Operativos','Inoperativos','Desincorporados','Sin información'],body)+par('');
  }
  const W=[400,1500,1000,950,1150,1100,1350,1909];
  for(const [k,list] of groups){

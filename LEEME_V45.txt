@@ -1,0 +1,10 @@
+ELECTROMEDICINA CHET - VERSION 45
+
+NUEVO ESTATUS PARA EQUIPOS
+- Se agregó "SIN INFORMACIÓN" a la lista de estatus del formulario Agregar equipo y Editar equipo.
+- Se incluye en el filtro de estatus del inventario.
+- Los alias "Sin info", "No informado", "No hay información" y "Sin datos" se reconocen como "SIN INFORMACIÓN".
+- Se incorporó el nuevo estatus a los conteos de exportación Excel y Word.
+- Se conservan las opciones existentes: OPERATIVO, INOPERATIVO y DESINCORPORADO.
+- No se modifican los registros existentes ni los datos sincronizados.
+- Se actualizó la versión de caché del service worker a v45.
