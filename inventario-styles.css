@@ -22,3 +22,5 @@
 /* Recomendaciones en vivo del inventario */
 .suggestion-help{font-size:10px;color:var(--muted);line-height:1.35}
 .form-grid input[list]{background-color:#fbfdff}
+
+.export-format{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.fmt-opt{cursor:pointer;display:block}.fmt-opt input{position:absolute;opacity:0;pointer-events:none}.fmt-opt span{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:2px solid var(--line);border-radius:13px;background:#fff}.fmt-opt b{font-size:14px;color:var(--navy)}.fmt-opt small{font-size:11px;color:var(--muted)}.fmt-opt input:checked+span{border-color:var(--blue);background:#eef5fc}.fmt-opt input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}.export-word{margin-top:12px}.export-word[hidden]{display:none}.export-word input{width:100%;border:1px solid #cfd9e4;border-radius:10px;padding:12px;background:#fff;color:var(--ink);font:inherit;font-size:14px;margin-bottom:12px}.export-word input:last-child{margin-bottom:0}

@@ -439,9 +439,107 @@ function makeSheet(rows,serviceName){
  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:H${last}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="2" width="30" customWidth="1"/><col min="3" max="4" width="18" customWidth="1"/><col min="5" max="5" width="20" customWidth="1"/><col min="6" max="6" width="23" customWidth="1"/><col min="7" max="7" width="19" customWidth="1"/><col min="8" max="8" width="34" customWidth="1"/></cols><sheetData>${body}</sheetData><autoFilter ref="A6:H${last}"/><mergeCells count="2"><mergeCell ref="A1:H1"/><mergeCell ref="A2:H2"/></mergeCells><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0" paperSize="9"/></worksheet>`
 }
 function updateExportPreview(){const svc=$('exportServiceSelect').value,rows=svc?records.filter(r=>r.Servicio===svc):records;$('exportPreview').textContent=`Se incluirán ${rows.length.toLocaleString('es')} equipos${svc?` del servicio ${svc}`:' de todos los servicios'}.`;}
-function openExport(){const sel=$('exportServiceSelect');sel.innerHTML='<option value="">Todos los servicios</option>'+services().map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');sel.value='';updateExportPreview();$('exportModal').classList.remove('hidden')}
+function openExport(){const sel=$('exportServiceSelect');sel.innerHTML='<option value="">Todos los servicios</option>'+services().map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');sel.value='';updateExportPreview();loadExportWordFields();syncExportFormat();$('exportModal').classList.remove('hidden');loadReportTemplate().catch(()=>{})}
 function exportXlsx(){const svc=$('exportServiceSelect').value,rows=records.filter(r=>!svc||r.Servicio===svc).map(r=>({...r,Estatus:canonicalStatus(r.Estatus)})).sort((a,b)=>String(a.Servicio).localeCompare(String(b.Servicio),'es')||String(a.Equipo).localeCompare(String(b.Equipo),'es'));if(!rows.length){alert('No hay equipos registrados para generar este inventario.');return}const label=svc||'Todos los servicios';const files=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],['_rels/.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Inventario CHET" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Inventario CHET'!$A$6:$H$${rows.length+6}</definedName></definedNames></workbook>`],['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],['xl/styles.xml',exportStyles()],['xl/worksheets/sheet1.xml',makeSheet(rows,label)]];download(zipStore(files),`Inventario_CHET_${svc?svc.replace(/[^a-z0-9]+/gi,'_'):'Completo'}_${dateStamp()}.xlsx`);closeModal('export');toast('Informe Excel generado correctamente')}
-$('exportBtn').addEventListener('click',openExport);$('exportServiceSelect').addEventListener('change',updateExportPreview);$('exportConfirmBtn').addEventListener('click',exportXlsx);
+
+// ---- Exportar a Word con el formato oficial (membrete INSALUD, pie de página, tablas) ----
+// El formato vive en plantilla-informe.js (el mismo del informe semanal). Se carga solo al exportar.
+const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const EXPORT_CFG_KEY='chet_informe_semanal_cfg_v1'; // mismo "Para / De" que el informe semanal
+const EXPORT_DEFAULT_TO='Ing. Vrenda Delgado / Director (a) General de Infraestructura INSALUD';
+const EXPORT_DEFAULT_FROM='Ing Maritza Colina/ Coordinador de Electromedicina CHET';
+function localISO(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function exportCfgLoad(){try{return JSON.parse(localStorage.getItem(EXPORT_CFG_KEY)||'null')||{}}catch(e){return {}}}
+function exportCfgSave(to,from){try{localStorage.setItem(EXPORT_CFG_KEY,JSON.stringify({...exportCfgLoad(),to,from}))}catch(e){}}
+function exportFormat(){const r=document.querySelector('input[name="exportFormat"]:checked');return r?r.value:'xlsx'}
+function syncExportFormat(){const w=exportFormat()==='docx';$('exportWordFields').hidden=!w;$('exportConfirmBtn').textContent=w?'⇩ Generar Word':'⇩ Generar Excel'}
+function loadExportWordFields(){const cfg=exportCfgLoad();$('exportTo').value=cfg.to||EXPORT_DEFAULT_TO;$('exportFrom').value=cfg.from||EXPORT_DEFAULT_FROM;$('exportDate').value=localISO()}
+document.querySelectorAll('input[name="exportFormat"]').forEach(r=>r.addEventListener('change',syncExportFormat));
+function loadReportTemplate(){
+ if(window.WEEKLY_TPL)return Promise.resolve(window.WEEKLY_TPL);
+ if(loadReportTemplate.p)return loadReportTemplate.p;
+ loadReportTemplate.p=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='plantilla-informe.js?v=42';s.onload=()=>window.WEEKLY_TPL?resolve(window.WEEKLY_TPL):reject(new Error('plantilla vacía'));s.onerror=()=>reject(new Error('plantilla no disponible'));document.head.appendChild(s)}).catch(e=>{loadReportTemplate.p=null;throw e});
+ return loadReportTemplate.p;
+}
+// ZIP con entradas de texto/bytes sin comprimir o ya comprimidas ({bytes,m,crc,us}).
+function zipMixed(files){
+ const local=[],central=[];let offset=0;const d=new Date(),time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),day=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+ for(const [name,content] of files){
+  const nb=te.encode(name);let data,crc,us,m;
+  if(typeof content==='string'||content instanceof Uint8Array){data=typeof content==='string'?te.encode(content):content;crc=crc32(data);us=data.length;m=0}
+  else{data=content.bytes;crc=content.crc;us=content.us;m=content.m}
+  const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(m),...u16(time),...u16(day),...u32(crc),...u32(data.length),...u32(us),...u16(nb.length),...u16(0),...nb]);
+  local.push(lh,data);
+  central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(m),...u16(time),...u16(day),...u32(crc),...u32(data.length),...u32(us),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...nb]));
+  offset+=lh.length+data.length;
+ }
+ const csize=central.reduce((n,x)=>n+x.length,0);
+ const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(csize),...u32(offset),...u16(0)]);
+ return new Blob([...local,...central,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function inventoryDocxBody(rows,svcLabel,to,from,fechaCorta){
+ const RPR=o=>`<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b?'<w:b/><w:bCs/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}<w:sz w:val="${o.sz||22}"/><w:szCs w:val="${o.sz||22}"/><w:lang w:val="es-VE"/></w:rPr>`;
+ const run=(t,o={})=>`<w:r>${RPR(o)}<w:t xml:space="preserve">${xml(t)}</w:t></w:r>`;
+ const par=(runs,o={})=>`<w:p><w:pPr><w:pStyle w:val="Textoindependiente"/>${o.keep?'<w:keepNext/>':''}${o.before?`<w:spacing w:before="${o.before}" w:after="0"/>`:''}${RPR(o)}</w:pPr>${runs}</w:p>`;
+ const BOLD={b:true},T={sz:22};
+ const cell=(w,text,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:pStyle w:val="Textoindependiente"/><w:spacing w:before="40" w:after="40"/>${o.center?'<w:jc w:val="center"/>':''}${RPR({...o,sz:16})}</w:pPr>${run(text,{...o,sz:16})}</w:p></w:tc>`;
+ const table=(widths,head,body)=>{
+  const tr=(cells,hdr)=>`<w:tr><w:trPr><w:cantSplit/>${hdr?'<w:tblHeader/>':''}</w:trPr>${cells}</w:tr>`;
+  const B='<w:{k} w:val="single" w:sz="4" w:space="0" w:color="BFC9D6"/>';
+  const borders=['top','left','bottom','right','insideH','insideV'].map(k=>B.replace('{k}',k)).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:tblBorders>${borders}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`
+   +tr(head.map((h,i)=>cell(widths[i],h,{b:true,color:'FFFFFF',fill:'263375',center:true})).join(''),true)
+   +body.map(r=>tr(r.map((c,i)=>cell(widths[i],c.t,c)).join(''))).join('')+'</w:tbl>';
+ };
+ const stMeta=st=>st==='OPERATIVO'?{fill:'E8F4EC',color:'18865B',b:true,center:true}:st==='INOPERATIVO'?{fill:'FCEBEC',color:'B83C42',b:true,center:true}:st==='DESINCORPORADO'?{fill:'EAF0F6',color:'526579',b:true,center:true}:{center:true};
+ const count=list=>{const c={OPERATIVO:0,INOPERATIVO:0,DESINCORPORADO:0};list.forEach(r=>{const s=canonicalStatus(r.Estatus);if(c[s]!==undefined)c[s]++});return c};
+ const groups=new Map();rows.forEach(r=>{const k=r.Servicio||'Sin servicio';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)});
+ const tot=count(rows);
+ let b=par('',{...BOLD})+par('',{...BOLD});
+ b+=par(run('Para:',{b:true})+run(' '+to,T))+par(run('De: ',{b:true})+run(from,T))+par(run('Fecha',{b:true})+run(': '+fechaCorta,T));
+ b+=par(run('INVENTARIO DE EQUIPOS BIOMÉDICOS',BOLD),{...BOLD,before:120});
+ b+=par(run('Servicio: ',BOLD)+run(svcLabel,T),{});
+ b+=par(run(`Total de equipos: ${rows.length} · Operativos: ${tot.OPERATIVO} · Inoperativos: ${tot.INOPERATIVO} · Desincorporados: ${tot.DESINCORPORADO}`,T));
+ b+=par('');
+ if(groups.size>1){
+  b+=par(run('RESUMEN POR SERVICIO',BOLD),{...BOLD,keep:true});
+  const W=[3659,900,1400,1500,1900];
+  const body=[...groups].map(([k,l])=>{const c=count(l);return [{t:k},{t:String(l.length),center:true},{t:String(c.OPERATIVO),center:true},{t:String(c.INOPERATIVO),center:true},{t:String(c.DESINCORPORADO),center:true}]});
+  body.push([{t:'TOTAL',b:true,fill:'EAF0F6'},{t:String(rows.length),b:true,center:true,fill:'EAF0F6'},{t:String(tot.OPERATIVO),b:true,center:true,fill:'EAF0F6'},{t:String(tot.INOPERATIVO),b:true,center:true,fill:'EAF0F6'},{t:String(tot.DESINCORPORADO),b:true,center:true,fill:'EAF0F6'}]);
+  b+=table(W,['Servicio','Total','Operativos','Inoperativos','Desincorporados'],body)+par('');
+ }
+ const W=[400,1500,1000,950,1150,1100,1350,1909];
+ for(const [k,list] of groups){
+  b+=par(run(k,BOLD)+run(`  (${list.length} equipo${list.length===1?'':'s'})`,T),{...BOLD,keep:true,before:200});
+  const body=list.map((r,i)=>{const st=canonicalStatus(r.Estatus);return [{t:String(i+1),center:true},{t:r.Equipo||''},{t:r.Marca||''},{t:r.Modelo||''},{t:r.Serial||''},{t:r['N.º de bien / nacional']||''},{t:st,...stMeta(st)},{t:r['Empresa / observaciones']||''}]});
+  b+=table(W,['N.º','Equipo','Marca','Modelo','Serial','N.º de bien','Estatus','Observaciones'],body)+par('');
+ }
+ return b;
+}
+function inventoryDocxBlob(rows,svcLabel,to,from,docDate,tpl){
+ const dd=String(docDate.getDate()).padStart(2,'0'),mm=String(docDate.getMonth()+1).padStart(2,'0'),yy=String(docDate.getFullYear()).slice(-2);
+ const body=inventoryDocxBody(rows,svcLabel,to,from,`${dd}/${mm}/${yy}`);
+ const fechaLarga=`${dd} de ${MESES_ES[docDate.getMonth()]} ${docDate.getFullYear()}`;
+ const unb64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+ return zipMixed(tpl.files.map(([name,method,crc,us,data])=>{
+  if(name==='word/document.xml')return [name,tpl.head+body+tpl.sect];
+  if(name==='word/header1.xml')return [name,tpl.header.replace(/@@FECHA@@/g,fechaLarga)];
+  return [name,{bytes:unb64(data),m:method,crc,us}];
+ }));
+}
+function exportRows(){const svc=$('exportServiceSelect').value;return {svc,rows:records.filter(r=>!svc||r.Servicio===svc).map(r=>({...r,Estatus:canonicalStatus(r.Estatus)})).sort((a,b)=>String(a.Servicio).localeCompare(String(b.Servicio),'es')||String(a.Equipo).localeCompare(String(b.Equipo),'es'))}}
+async function exportDocx(){
+ const {svc,rows}=exportRows();
+ if(!rows.length){alert('No hay equipos registrados para generar este inventario.');return}
+ const to=$('exportTo').value.trim()||EXPORT_DEFAULT_TO,from=$('exportFrom').value.trim()||EXPORT_DEFAULT_FROM;
+ const iso=$('exportDate').value||localISO(),[y,mo,d]=iso.split('-').map(Number),docDate=new Date(y,mo-1,d);
+ let tpl;try{tpl=await loadReportTemplate()}catch(e){alert('No se pudo cargar el formato oficial del Word. Revisa la conexión e inténtalo de nuevo.');return}
+ exportCfgSave(to,from);
+ download(inventoryDocxBlob(rows,svc||'Todos los servicios',to,from,docDate,tpl),`Inventario_CHET_${svc?svc.replace(/[^a-z0-9]+/gi,'_'):'Completo'}_${localISO(docDate)}.docx`);
+ closeModal('export');toast('Inventario en Word generado correctamente');
+}
+function exportConfirm(){exportFormat()==='docx'?exportDocx():exportXlsx()}
+$('exportBtn').addEventListener('click',openExport);$('exportServiceSelect').addEventListener('change',updateExportPreview);$('exportConfirmBtn').addEventListener('click',exportConfirm);
 $('dedupeBtn').addEventListener('click',removeDuplicateRecords);
 
 // -------- Limpieza rápida de equipos duplicados --------
