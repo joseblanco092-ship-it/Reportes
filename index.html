@@ -1220,9 +1220,13 @@ Estatus del equipo: ${estatus}`;
       const te = new TextEncoder(), parts = [], central = []; let offset = 0;
       const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), day = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
       for (const [name, content] of files) {
-        const nb = te.encode(name), data = te.encode(content), crc = docxCrc32(data);
-        const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, time, true); lh.setUint16(12, day, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
-        const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, time, true); ch.setUint16(14, day, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nb.length, true); ch.setUint32(42, offset, true);
+        // content: texto (se guarda sin comprimir) o { bytes, m: método ZIP, crc, us: tamaño original } ya comprimido.
+        const nb = te.encode(name);
+        let data, crc, usize, method;
+        if (typeof content === 'string') { data = te.encode(content); crc = docxCrc32(data); usize = data.length; method = 0; }
+        else { data = content.bytes; crc = content.crc; usize = content.us; method = content.m; }
+        const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true); lh.setUint16(10, time, true); lh.setUint16(12, day, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, usize, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+        const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, method, true); ch.setUint16(12, time, true); ch.setUint16(14, day, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, usize, true); ch.setUint16(28, nb.length, true); ch.setUint32(42, offset, true);
         parts.push(new Uint8Array(lh.buffer), nb, data); central.push(new Uint8Array(ch.buffer), nb);
         offset += 30 + nb.length + data.length;
       }
@@ -1263,6 +1267,73 @@ Estatus del equipo: ${estatus}`;
         ['word/document.xml', doc]
       ]);
     }
+    // ---- Informe con el formato oficial (membrete INSALUD, logo, pie de página) ----
+    // La plantilla vive en plantilla-informe.js (se carga solo al usar el informe). Encabezado, pie, imágenes y
+    // estilos se copian tal cual; solo se generan el cuerpo y la fecha del encabezado.
+    function weeklyLoadTemplate() {
+      if (window.WEEKLY_TPL) return Promise.resolve(window.WEEKLY_TPL);
+      if (weeklyLoadTemplate.p) return weeklyLoadTemplate.p;
+      weeklyLoadTemplate.p = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'plantilla-informe.js?v=42';
+        s.onload = () => window.WEEKLY_TPL ? resolve(window.WEEKLY_TPL) : reject(new Error('plantilla vacía'));
+        s.onerror = () => reject(new Error('plantilla no disponible'));
+        document.head.appendChild(s);
+      }).catch(err => { weeklyLoadTemplate.p = null; throw err; });
+      return weeklyLoadTemplate.p;
+    }
+    function weeklyDocxFromTemplate(m, tpl) {
+      const RPR = (o) => `<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b ? '<w:b/><w:bCs/>' : ''}${o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : ''}<w:lang w:val="es-VE"/></w:rPr>`;
+      const run = (t, o = {}) => `<w:r>${RPR(o)}<w:t xml:space="preserve">${docxXml(t)}</w:t></w:r>`;
+      // o.just: justificado (entradas); o.keep: no separar del párrafo siguiente.
+      const par = (runs, o = {}) => `<w:p><w:pPr><w:pStyle w:val="Textoindependiente"/>${o.keep ? '<w:keepNext/>' : ''}${o.just ? '<w:jc w:val="both"/>' : ''}${RPR(o)}</w:pPr>${runs}</w:p>`;
+      const blank = (o = {}) => par('', o);
+      const lines = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/\s+$/, '').split('\n');
+      const E = { just: true };                  // entradas: Arial 12 pt (estilo del documento), justificado
+      const T = { sz: 22 };                      // bloque superior y requerimientos: Arial 11 pt
+      let b = blank({ b: true, sz: 22 }) + blank({ b: true, sz: 22 });
+      b += par(run('Para:', { b: true, sz: 22 }) + run(' ' + m.to, T), T);
+      b += par(run('De: ', { b: true, sz: 22 }) + run(m.from, T), T);
+      b += par(run('Fecha', { b: true, sz: 22 }) + run(': ' + m.fecha, T), T);
+      b += par(run('LOGROS DEL DEPARTAMENTO DE ELECTROMEDICINA', { b: true, sz: 22 }), T);
+      b += par(run('  ', T), T) + par(run(' ', T), T);
+      const block = (title, list) => {
+        b += par(run(title, { b: true, sz: 22 }), { b: true, sz: 22 });
+        b += blank(E);
+        if (!list.length) { b += par(run('Sin registros esta semana.', {}), E) + blank(E); return; }
+        list.forEach(r => {
+          weeklyEntryLines(r).forEach(([k, v, multi]) => {
+            if (multi) {
+              b += par(run(k + ':'), { just: true, keep: true });
+              lines(v).forEach(ln => { b += par(run(ln), E); });
+            } else {
+              b += par(run(k + ': ' + String(v ?? '')), { just: true, keep: k !== 'Estatus del equipo' });
+            }
+          });
+          b += blank(E);
+        });
+      };
+      block('MANTENIMIENTO PREVENTIVO', m.prev);
+      block('MANTENIMIENTO CORRECTIVO', m.corr);
+      b += par(run('REQUERIMIENTO', { b: true, sz: 22 }), { b: true, sz: 22, just: true, keep: true });
+      b += blank({ sz: 22, just: true });
+      WEEKLY_REQUIREMENTS.forEach(x => { b += par(run(x, T), { sz: 22, just: true }); });
+      b += blank({ sz: 22, just: true });
+      const docXml = tpl.head + b + tpl.sect;
+      const MES = MESES_ES[m.docDate.getMonth()];
+      const fechaLarga = `${String(m.docDate.getDate()).padStart(2, '0')} de ${MES} ${m.docDate.getFullYear()}`;
+      const headerXml = tpl.header.replace(/@@FECHA@@/g, fechaLarga);
+      const unb64 = (s) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+      return docxZip(tpl.files.map(([name, method, crc, us, data]) => {
+        if (name === 'word/document.xml') return [name, docXml];
+        if (name === 'word/header1.xml') return [name, headerXml];
+        return [name, { bytes: unb64(data), m: method, crc, us }];
+      }));
+    }
+    async function weeklyBuildBlob(m) {
+      try { return weeklyDocxFromTemplate(m, await weeklyLoadTemplate()); }
+      catch (err) { console.error(err); showToast('No se pudo cargar el formato oficial; se generó una versión simple.', 4200); return weeklyDocxBlob(m); }
+    }
     function weeklyFileName(m) {
       return `Informe_${String(m.docDate.getDate()).padStart(2, '0')}_de_${MESES_ES[m.docDate.getMonth()]}._Electromedicina.docx`;
     }
@@ -1295,6 +1366,7 @@ Estatus del equipo: ${estatus}`;
       $('weeklyDate').value = pendingStart || localDateISO();
       weeklySetDocDateFromWeek();
       $('weeklyPanel').hidden = false;
+      weeklyLoadTemplate().catch(() => {});   // precarga el formato para que la descarga sea inmediata
       weeklyRender();
       $('weeklyPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -1307,9 +1379,9 @@ Estatus del equipo: ${estatus}`;
       if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast('Informe copiado.')).catch(() => fallbackCopyText(text));
       else fallbackCopyText(text);
     });
-    $('weeklyDownload').addEventListener('click', () => {
+    $('weeklyDownload').addEventListener('click', async () => {
       const m = weeklyModel();
-      const blob = weeklyDocxBlob(m);
+      const blob = await weeklyBuildBlob(m);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = weeklyFileName(m);

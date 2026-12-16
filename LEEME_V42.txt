@@ -1,0 +1,12 @@
+ELECTROMEDICINA CHET - VERSION 42
+
+INFORME SEMANAL CON EL FORMATO OFICIAL
+- El Word del informe semanal ahora sale con el formato de entrega: membrete INSALUD (logo), fecha en el
+  encabezado ("Valencia, DD de mes AAAA"), pie de página con la bandera, mismas fuentes y márgenes.
+- La app solo llena el contenido de la semana (Para, De, Fecha, preventivos, correctivos, requerimientos).
+  La fecha del encabezado y la de "Fecha:" salen de la casilla "fecha del informe".
+- Las entradas se ven como en el formato: texto justificado, sin negritas en los campos; el texto de
+  "Trabajos realizados" se separa en un párrafo por línea.
+- Archivos: plantilla-informe.js (NUEVO, contiene el formato), index.html, sw.js (v42).
+- Si plantilla-informe.js no carga, la app genera el Word simple anterior y avisa.
+- Para cambiar el formato (logo, pie, etc.) hay que regenerar plantilla-informe.js a partir de un nuevo .docx.
