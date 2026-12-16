@@ -1,0 +1,8 @@
+ELECTROMEDICINA CHET - VERSION 46
+
+CORRECCION DEL FILTRO DE ESTATUS
+- El filtro SIN INFORMACIÓN ahora incluye equipos con el estatus vacío, nulo o ausente.
+- Los registros que tengan el texto SIN ESTATUS también se consideran SIN INFORMACIÓN.
+- La equivalencia se aplica al filtrar; no es necesario editar los equipos antiguos ni modificar sus datos guardados.
+- Los demás estatus conservan su comportamiento.
+- Se actualizó la caché del service worker a v46.
