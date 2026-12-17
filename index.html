@@ -195,7 +195,13 @@
     }
     @keyframes splashSpin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { #splash { transition: none; } #splash .splash-loader { animation-duration: 2.5s; } }
-  </style>
+  
+.inventory-match-status{margin:10px 0 16px;padding:11px 13px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:.92rem;line-height:1.4}
+.inventory-match-status.is-found{border-color:#86b99a;background:#f0fdf4;color:#166534}
+.inventory-match-status.is-missing{border-color:#e6c27a;background:#fffbeb;color:#92400e}
+.inventory-match-status.is-error{border-color:#e5a3a3;background:#fef2f2;color:#991b1b}
+
+</style>
 
   <style id="inventory-integration-styles">
     #inventoryPanel[hidden] { display: none !important; }
@@ -314,6 +320,9 @@
             <option value="Pendiente por repuestos">Pendiente por repuestos</option>
             <option value="Pendiente por evaluación técnica">Pendiente por evaluación técnica</option>
           </select>
+        </div>
+        <div id="inventoryMatchStatus" role="status" aria-live="polite" class="inventory-match-status">
+          Completa los datos de identificación para consultar el inventario central.
         </div>
 
         <div class="form-group">
@@ -940,6 +949,93 @@ Estatus del equipo: ${estatus}`;
       return data;
     }
 
+
+    function reportIdentityNorm(value) {
+      return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[.]/g, '').replace(/\s+/g, ' ').trim();
+    }
+    function reportUsableId(value) {
+      const v = reportIdentityNorm(value);
+      return (!v || ['s/b','sb','sin bien','sin bien nacional','sin serial','no tiene','no visible','n v','nv','n/a','na','none','null','undefined','-','--','0','pendiente','por asignar'].includes(v)) ? '' : v;
+    }
+    function reportEquipmentMatch(a, b) {
+      const as=reportUsableId(a.Serial), bs=reportUsableId(b.Serial);
+      const aa=reportUsableId(a['N.º de bien / nacional']), ba=reportUsableId(b['N.º de bien / nacional']);
+      const serialMatch=!!as && !!bs && as===bs, assetMatch=!!aa && !!ba && aa===ba;
+      if(serialMatch && aa && ba && aa!==ba) return {conflict:true};
+      if(assetMatch && as && bs && as!==bs) return {conflict:true};
+      if(serialMatch || assetMatch) return {match:true,method:assetMatch?'Bien Nacional':'Serial'};
+      const av=[a.Equipo,a.Marca,a.Modelo,a.Servicio].map(reportIdentityNorm);
+      const bv=[b.Equipo,b.Marca,b.Modelo,b.Servicio].map(reportIdentityNorm);
+      if(av.every(Boolean) && av.every((v,i)=>v===bv[i])) return {possible:true,method:'Equipo + Marca + Modelo + Servicio'};
+      return null;
+    }
+    function reportInventoryRow(d) {
+      return {Servicio:d.servicio||'',Equipo:d.equipo||'',Marca:d.marca||'',Modelo:d.modelo||'',Serial:d.serial||'',
+        'N.º de bien / nacional':d.bienNacional||'',Estatus:reportInventoryStatus(d.estatus),
+        'Empresa / observaciones':'','Hoja de origen':'Reporte de mantenimiento','Fila de origen':'','Revisión':''};
+    }
+    function reportInventoryStatus(status) {
+      if(status==='Operativo'||status==='Operativo con observaciones') return 'OPERATIVO';
+      if(['Fuera de servicio','Pendiente por repuestos','Pendiente por evaluación técnica'].includes(status)) return 'INOPERATIVO';
+      return 'SIN INFORMACIÓN';
+    }
+    let reportInventoryCheckTimer=null, reportInventoryCheckBusy=false;
+    let reportInventoryCheckCache={at:0,rows:null};
+    function setReportInventoryStatus(message,kind='') {
+      const el=$('inventoryMatchStatus'); if(!el)return;
+      el.className='inventory-match-status'+(kind?' is-'+kind:''); el.textContent=message;
+    }
+    async function getCentralReportInventory(force=false) {
+      if(!force && reportInventoryCheckCache.rows && Date.now()-reportInventoryCheckCache.at<15000) return reportInventoryCheckCache.rows;
+      const response=await fetch('https://chetia.joseblanco092.workers.dev/inventario',{method:'GET',cache:'no-store'});
+      const result=await response.json();
+      if(!response.ok||!result.ok||!Array.isArray(result.equipos)) throw new Error(result.error||'No se pudo consultar el inventario central.');
+      reportInventoryCheckCache={at:Date.now(),rows:result.equipos.filter(r=>r&&!r._deleted&&!r._metaType)};
+      return reportInventoryCheckCache.rows;
+    }
+    async function checkReportEquipmentInInventory() {
+      if(reportInventoryCheckBusy)return;
+      const d=reportFormData();
+      if(!d.equipo){setReportInventoryStatus('Completa el nombre del equipo para consultar el inventario.');return;}
+      if(!reportUsableId(d.serial)&&!reportUsableId(d.bienNacional)&&!(d.servicio&&d.marca&&d.modelo)){
+        setReportInventoryStatus('Para registrarlo en el inventario agrega el serial, el Bien Nacional, o bien servicio, marca y modelo.');return;
+      }
+      reportInventoryCheckBusy=true;setReportInventoryStatus('Consultando el inventario central…');
+      try{
+        const rows=await getCentralReportInventory(); let exact=null,possible=null,conflict=false;
+        for(const row of rows){const m=reportEquipmentMatch(reportInventoryRow(d),row);if(m?.conflict)conflict=true;if(m?.match){exact={method:m.method};break}if(m?.possible&&!possible)possible=m}
+        if(exact)setReportInventoryStatus('✓ Equipo registrado en el inventario ('+exact.method+'). No se creará otro registro al guardar.','found');
+        else if(conflict)setReportInventoryStatus('⚠ Los identificadores coinciden con registros diferentes. Se requiere revisión; no se creará otro equipo automáticamente.','error');
+        else if(possible)setReportInventoryStatus('Posible equipo ya registrado por coincidencia de equipo, marca, modelo y servicio. No se creará automáticamente para evitar duplicados.','missing');
+        else setReportInventoryStatus('Equipo no registrado en el inventario. Al guardar el reporte se agregará automáticamente.','missing');
+      }catch(e){setReportInventoryStatus('No se pudo consultar el inventario central: '+e.message,'error')}
+      finally{reportInventoryCheckBusy=false}
+    }
+    function scheduleReportInventoryCheck(force=false){clearTimeout(reportInventoryCheckTimer);reportInventoryCheckTimer=setTimeout(checkReportEquipmentInInventory,force?0:650)}
+    ['servicio','equipo','marca','modelo','serial','bienNacional','estatus'].forEach(id=>{
+      const f=$(id); if(f){f.addEventListener('input',()=>scheduleReportInventoryCheck());f.addEventListener('change',()=>scheduleReportInventoryCheck())}
+    });
+    window.addEventListener('online',()=>{reportInventoryCheckCache={at:0,rows:null};scheduleReportInventoryCheck(true)});
+    window.addEventListener('focus',()=>{reportInventoryCheckCache={at:0,rows:null};scheduleReportInventoryCheck(true)});
+    scheduleReportInventoryCheck(true);
+    async function registerReportEquipmentInInventory(d) {
+      const response=await fetch('https://chetia.joseblanco092.workers.dev/inventario/desde-reporte',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({data:{servicio:d.servicio,equipo:d.equipo,marca:d.marca,modelo:d.modelo,serial:d.serial,bienNacional:d.bienNacional,estatus:d.estatus}})
+      });
+      const result=await response.json();
+      if(!response.ok||!result.ok)throw new Error(result.error||'No se pudo actualizar el inventario.');
+      reportInventoryCheckCache={at:0,rows:null};
+      if(result.status==='created')setReportInventoryStatus('✓ Reporte guardado y equipo agregado automáticamente al inventario central.','found');
+      else if(result.status==='already_registered')setReportInventoryStatus('✓ Reporte guardado. El equipo ya estaba registrado; no se creó un duplicado.','found');
+      else if(result.status==='identity_conflict')setReportInventoryStatus('⚠ Reporte guardado, pero el serial y el Bien Nacional pertenecen a registros distintos del inventario. Requiere revisión.','error');
+      else if(result.status==='previously_deleted')setReportInventoryStatus('Reporte guardado. Este equipo fue eliminado antes del inventario, por lo que no se volvió a crear.','missing');
+      else if(result.status==='insufficient_data')setReportInventoryStatus('Reporte guardado. El equipo no se registró: faltan serial, Bien Nacional o servicio, marca y modelo.','missing');
+      else setReportInventoryStatus('⚠ Reporte guardado, pero no se modificó el inventario porque existe una posible coincidencia que requiere revisión.','error');
+      return result;
+    }
+
     async function saveGeneratedReport() {
       const data = reportFormData();
       const text = buildReport();
@@ -968,6 +1064,10 @@ Estatus del equipo: ${estatus}`;
       await saveReportHistory();
       renderReportHistory();
       syncReportHistory();
+      try { await registerReportEquipmentInInventory(data); }
+      catch (inventoryError) {
+        setReportInventoryStatus('El reporte se guardó, pero no se pudo sincronizar el equipo con el inventario: '+inventoryError.message,'error');
+      }
     }
 
     function formatHistoryDay(dateKey) {

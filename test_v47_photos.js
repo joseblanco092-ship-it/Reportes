@@ -5,6 +5,6 @@ const worker=fs.readFileSync('WORKER_CHET_V47_FOTOS.js','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
 for(const token of ['weeklyPhotoDownload','photoReviewDocxBlob','historyPhotoMarkup','syncPendingReportPhotos','imageRefs']) if(!index.includes(token)) throw Error(`Missing app photo feature: ${token}`);
 for(const token of ['handleReportImagePost','handleReportImageGet','reportes-fotos/','imageRefs']) if(!worker.includes(token)) throw Error(`Missing Worker photo feature: ${token}`);
-if(!sw.includes("const VERSION = 'v48'")) throw Error('Service worker cache not updated to v47');
+if(!sw.includes("const VERSION = 'v50'")) throw Error('Service worker cache not updated to v47');
 if(!index.includes('No hay fotografías guardadas en los reportes de este período.')) throw Error('Empty photo range message missing');
 console.log('OK: v47 photo history, Worker image routes, photo-only review and cache checks passed');

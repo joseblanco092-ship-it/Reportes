@@ -1,0 +1,7 @@
+ELECTROMEDICINA CHET - V49 INTEGRACIÓN REPORTES + INVENTARIO
+
+El index.html contiene la consulta en vivo del inventario central y la llamada de registro automático al guardar el reporte.
+
+El archivo INTEGRACION_WORKER_REPORTES_INVENTARIO.js contiene las funciones nuevas y la ruta POST /inventario/desde-reporte. Sigue las instrucciones del final del archivo para insertarlas en el Worker que pegaste en el chat.
+
+IMPORTANTE: WORKER_CHET_V47_FOTOS.js dentro de este ZIP se conserva como referencia histórica y NO debe desplegarse. El Worker actual que pegaste no está reemplazado ni alterado por este ZIP.
