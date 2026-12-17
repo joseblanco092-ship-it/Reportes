@@ -60,6 +60,19 @@
     #weeklyPanel textarea, #weeklyPanel input[type=text] { width:100%; }
     .weekly-preview { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:.86rem; border:1px solid var(--border-color); border-radius:7px; padding:12px; margin-top:12px; max-height:420px; overflow:auto; background:var(--bg-soft); color:var(--text-main); }
     .theme-toggle { background: transparent; color: var(--secondary); border: 1px solid var(--border-color); border-radius: 6px; padding: 7px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .top-bar { align-items: center; }
+    .menu-wrap { position: relative; }
+    .menu-btn { padding: 9px 11px; line-height: 0; position: relative; }
+    .menu-lines, .menu-lines::before, .menu-lines::after { display:block; width:18px; height:2px; background: currentColor; border-radius:2px; content:""; }
+    .menu-lines { position: relative; }
+    .menu-lines::before { position:absolute; top:-6px; left:0; }
+    .menu-lines::after { position:absolute; top:6px; left:0; }
+    .menu-wrap:has(#weeklyDot:not([hidden])) .menu-btn::after { content:""; position:absolute; top:3px; right:3px; width:8px; height:8px; border-radius:50%; background:#dc2626; }
+    .main-menu { position:absolute; top:calc(100% + 6px); right:0; z-index:1000; min-width:180px; display:flex; flex-direction:column; background: var(--bg-card); border:1px solid var(--border-color); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.18); overflow:hidden; }
+    .main-menu[hidden] { display:none; }
+    .main-menu button { background:transparent; color: var(--text-main); border:0; border-bottom:1px solid var(--border-color); text-align:left; padding:13px 16px; font-size:0.9rem; font-weight:600; cursor:pointer; }
+    .main-menu button:last-child { border-bottom:0; }
+    .main-menu button:hover, .main-menu button:focus-visible { background: rgba(127,127,127,.15); }
     header { text-align: center; margin: 4px 0 20px; }
     header h1 { font-size: 1.3rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; }
     header p { font-size: 0.8rem; color: var(--secondary); margin-top: 2px; }
@@ -221,7 +234,17 @@
     <p class="splash-credit">Desarrollado por: Jose Blanco</p>
   </div>
   <div class="container">
-    <div class="top-bar"><button type="button" class="theme-toggle" id="openWeekly">Informe semanal<span class="dot" id="weeklyDot" hidden></span></button><button type="button" class="theme-toggle" id="openHistory">Historial</button><button type="button" class="theme-toggle" id="openInventory">Inventario</button><button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button></div>
+    <div class="top-bar">
+      <div class="menu-wrap" id="menuWrap">
+        <button type="button" class="theme-toggle menu-btn" id="menuToggle" aria-label="Menú" aria-haspopup="true" aria-expanded="false" aria-controls="mainMenu"><span class="menu-lines" aria-hidden="true"></span></button>
+        <div class="main-menu" id="mainMenu" role="menu" hidden>
+          <button type="button" role="menuitem" id="openWeekly">Informe semanal<span class="dot" id="weeklyDot" hidden></span></button>
+          <button type="button" role="menuitem" id="openHistory">Historial</button>
+          <button type="button" role="menuitem" id="openInventory">Inventario</button>
+        </div>
+      </div>
+      <button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button>
+    </div>
     <header>
       <h1>Generador de Reportes Técnicos</h1>
       <p>Mantenimiento de equipos médicos</p>
@@ -1794,6 +1817,20 @@ Estatus del equipo: ${estatus}`;
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && !panel.hidden) showReports();
       });
+    })();
+  </script>
+
+  <script>
+    // Menú desplegable (tres rayitas): agrupa Informe semanal, Historial e Inventario.
+    (() => {
+      const btn = document.getElementById('menuToggle');
+      const menu = document.getElementById('mainMenu');
+      const wrap = document.getElementById('menuWrap');
+      function setMenu(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
+      btn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menu.hidden); });
+      menu.addEventListener('click', () => setMenu(false));
+      document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) setMenu(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
     })();
   </script>
 
