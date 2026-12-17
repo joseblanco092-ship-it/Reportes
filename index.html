@@ -138,6 +138,8 @@
     .history-record { border:1px solid var(--border-color); border-radius:7px; padding:12px; margin:9px 0; }
     .history-record pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:.88rem; margin:8px 0; color:var(--text-main); }
     .history-meta { color:var(--secondary); font-size:.78rem; }
+    .history-photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(125px,1fr)); gap:8px; margin:10px 0; }
+    .history-photos img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:7px; border:1px solid var(--border-color); background:var(--bg-soft); }
     .history-empty { color:var(--secondary); text-align:center; padding:18px 8px; }
     .history-status { font-size:.8rem; color:var(--secondary); margin-top:8px; }
     #historyPanel[hidden] { display:none !important; }
@@ -370,6 +372,7 @@
     <div class="weekly-preview" id="weeklyPreview"></div>
     <div class="history-toolbar">
       <button type="button" class="btn btn-primary" id="weeklyDownload">Descargar Word (.docx)</button>
+      <button type="button" class="btn btn-outline" id="weeklyPhotoDownload">Descargar reseña fotográfica (.docx)</button>
       <button type="button" class="btn btn-copy" id="weeklyCopy">Copiar texto</button>
       <button type="button" class="btn btn-reset" id="weeklyClose">Volver</button>
     </div>
@@ -571,11 +574,15 @@
 
     async function compressImage(file, maxSide = 1280, quality = 0.78) {
       // Las fotos pequeñas no necesitan reducirse (y así no se decodifican).
-      if (file.size < 500 * 1024) return toMemoryFile(file);
+      if (file.size < 500 * 1024 && /^image\/jpeg$/i.test(file.type || '')) return toMemoryFile(file);
       let blob = null;
       try { if (window.createImageBitmap) blob = await viaBitmap(file, maxSide, quality); } catch (e) { blob = null; }
       if (!blob) { try { blob = await viaImgElement(file, maxSide, quality); } catch (e) { blob = null; } }
-      if (!blob || blob.size >= file.size) return toMemoryFile(file);
+      if (!blob) { if (!/^image\/jpeg$/i.test(file.type || '')) throw new Error('No se pudo convertir la fotografía a JPG.'); return toMemoryFile(file); }
+      if (blob.size > 850 * 1024) {
+        try { const smaller = window.createImageBitmap ? await viaBitmap(file, 1000, 0.65) : null; if (smaller && smaller.size < blob.size) blob = smaller; } catch (e) {}
+      }
+      if (blob.size > 900 * 1024) throw new Error('La fotografía sigue superando 900 KB después de comprimirla.');
       const base = (file.name || 'foto').replace(/\.[^.]+$/, '');
       return new File([blob], base + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
     }
@@ -594,6 +601,7 @@
       showToast('Procesando fotografías...', 1500);
       photoQueue = photoQueue.then(async () => {
         for (const f of files) {
+          if (photos.length >= 20) { showToast('Cada reporte admite un máximo de 20 fotografías.'); break; }
           const small = await compressImage(f);
           const named = new File([small], uniqueName(small), { type: small.type || 'image/jpeg', lastModified: Date.now() });
           photos.push({ file: named, url: URL.createObjectURL(named) });
@@ -885,9 +893,14 @@ Estatus del equipo: ${estatus}`;
     })();
 
     async function saveReportHistory() {
-      let saved = false;
-      try { if (historyDb) { await idbWriteAll(historyDb, historyRecords); saved = true; } } catch (e) { console.warn('No se pudo guardar en IndexedDB:', e); }
-      try { localStorage.setItem(REPORT_HISTORY_KEY, JSON.stringify(historyRecords)); saved = true; } catch (e) { if (!saved) showToast('No hay espacio suficiente para guardar el historial en este teléfono.', 3500); }
+      await historyStorageReady;
+      let saved = false, indexedSaved = false;
+      try { if (historyDb) { await idbWriteAll(historyDb, historyRecords); saved = true; indexedSaved = true; } } catch (e) { console.warn('No se pudo guardar en IndexedDB:', e); }
+      try {
+        const lightweight = historyRecords.map(({ photoBlobs, ...record }) => record);
+        localStorage.setItem(REPORT_HISTORY_KEY, JSON.stringify(lightweight)); saved = true;
+      } catch (e) { if (!saved) showToast('No hay espacio suficiente para guardar el historial en este teléfono.', 3500); }
+      if (!indexedSaved && historyRecords.some(r => Array.isArray(r.photoBlobs) && r.photoBlobs.length)) showToast('Las fotografías no pudieron guardarse en el almacenamiento local. Mantén la aplicación abierta y con Internet para intentar sincronizarlas.', 5500);
       return saved;
     }
 
@@ -908,7 +921,9 @@ Estatus del equipo: ${estatus}`;
       const data = reportFormData();
       const text = buildReport();
       const dateKey = data.fechaReporte || localDateISO();
-      const fingerprint = JSON.stringify({ dateKey, data, text });
+      const photoSignature = photos.map(p => ({ name:p.file.name, size:p.file.size, type:p.file.type }));
+      const fingerprint = JSON.stringify({ dateKey, data, text, photos:photoSignature });
+      const photoBlobs = photos.map(p => ({ name:p.file.name || 'foto.jpg', type:p.file.type || 'image/jpeg', blob:p.file }));
       let existing = historyRecords.find(r => r.id === currentReportId);
       if (existing && existing.syncStatus === 'synced' && existing.fingerprint !== fingerprint) {
         // Un reporte ya sincronizado es inmutable: una modificación genera un registro nuevo.
@@ -917,13 +932,13 @@ Estatus del equipo: ${estatus}`;
       }
       if (existing) {
         existing.data = data; existing.text = text; existing.dateKey = dateKey;
-        existing.fingerprint = fingerprint;
+        existing.fingerprint = fingerprint; existing.photoBlobs = photoBlobs; existing.imageRefs = []; 
       } else {
         currentReportId = makeReportId();
         historyRecords.unshift({
           id: currentReportId,
           createdAt: new Date().toISOString(),
-          dateKey, data, text, fingerprint,
+          dateKey, data, text, fingerprint, photoBlobs, imageRefs:[],
           syncStatus: 'pending'
         });
       }
@@ -978,7 +993,16 @@ Estatus del equipo: ${estatus}`;
       return services.find(service => historyServiceKey(service) === key) || '';
     }
 
+    let historyPhotoObjectUrls = [];
+    function historyPhotoMarkup(record) {
+      const urls = [];
+      (record.imageRefs || []).forEach(ref => { if (ref && ref.path) urls.push(`${REPORTS_API.replace('/reportes','/reportes/imagen')}?path=${encodeURIComponent(ref.path)}`); });
+      (record.photoBlobs || []).forEach(photo => { if (photo && photo.blob instanceof Blob) { const url = URL.createObjectURL(photo.blob); historyPhotoObjectUrls.push(url); urls.push(url); } });
+      return urls.length ? `<div class="history-photos">${urls.map((url,i)=>`<img src="${url}" alt="Fotografía ${i+1}" loading="lazy">`).join('')}</div>` : '';
+    }
+
     function renderReportHistory() {
+      historyPhotoObjectUrls.forEach(url => URL.revokeObjectURL(url)); historyPhotoObjectUrls = [];
       const host = $('historyDays');
       if (!host) return;
       const q = String($('historySearch')?.value || '').trim().toLocaleLowerCase('es');
@@ -1017,10 +1041,33 @@ Estatus del equipo: ${estatus}`;
           const safeText=escapeReportHTML(record.text||'');
           const time=record.createdAt?new Date(record.createdAt).toLocaleTimeString('es-VE',{hour:'2-digit',minute:'2-digit'}):'';
           const state=record.syncStatus==='synced'?'Sincronizado':'Pendiente de sincronizar';
-          return `<article class="history-record"><div class="history-meta">${state}${time?' · Guardado a las '+escapeReportHTML(time):''}</div><pre>${safeText}</pre><button type="button" class="btn btn-copy history-copy" data-report-id="${escapeReportHTML(record.id)}">Copiar reporte</button></article>`;
+          return `<article class="history-record"><div class="history-meta">${state}${time?' · Guardado a las '+escapeReportHTML(time):''}</div><pre>${safeText}</pre>${historyPhotoMarkup(record)}<button type="button" class="btn btn-copy history-copy" data-report-id="${escapeReportHTML(record.id)}">Copiar reporte</button></article>`;
         }).join('');
         return `<details class="history-day" ${index===0?'open':''}><summary>${escapeReportHTML(formatHistoryDay(dateKey))} · ${records.length} reporte${records.length===1?'':'s'}</summary><div class="history-day-body">${items}</div></details>`;
       }).join('');
+    }
+
+    async function uploadHistoryPhoto(reportId, index, photo) {
+      const blob = photo && photo.blob instanceof Blob ? photo.blob : photo;
+      if (!(blob instanceof Blob)) throw new Error('No se encontró una fotografía local del reporte.');
+      const response = await fetch(`${REPORTS_API}/imagenes?id=${encodeURIComponent(reportId)}&index=${index}`, {
+        method:'POST', headers:{'Content-Type':blob.type || 'image/jpeg'}, body:blob
+      });
+      const result = await response.json().catch(()=>({}));
+      if (!response.ok || !result.ok || !result.path) throw new Error(result.error || 'No se pudo guardar una fotografía.');
+      return { path:result.path, name:photo.name || `foto_${index+1}.jpg`, type:blob.type || 'image/jpeg' };
+    }
+
+    async function syncPendingReportPhotos() {
+      for (const record of historyRecords.filter(r => Array.isArray(r.photoBlobs) && r.photoBlobs.length)) {
+        const refs = Array.isArray(record.imageRefs) ? record.imageRefs.slice() : [];
+        for (let i=0; i<record.photoBlobs.length; i++) {
+          if (!refs[i] || !refs[i].path) refs[i] = await uploadHistoryPhoto(record.id, i, record.photoBlobs[i]);
+        }
+        record.imageRefs = refs;
+        record.photoBlobs = [];
+        await saveReportHistory();
+      }
     }
 
     async function syncReportHistory() {
@@ -1030,6 +1077,7 @@ Estatus del equipo: ${estatus}`;
       if (status) status.textContent = 'Sincronizando historial…';
       try {
         await historyStorageReady;
+        await syncPendingReportPhotos();
         const pending = historyRecords.filter(r => r.syncStatus !== 'synced');
         // Agrupa por día y envía lotes de 10: reduce tamaño y subsolicitudes del Worker.
         const pendingByDay=new Map();
@@ -1037,7 +1085,7 @@ Estatus del equipo: ${estatus}`;
         for (const [,dayRows] of pendingByDay) {
           for (let offset=0; offset<dayRows.length; offset+=10) {
             const batch=dayRows.slice(offset,offset+10);
-            const upload=await fetch(REPORTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports:batch.map(({id,createdAt,dateKey,data,text})=>({id,createdAt,dateKey,data,text}))})});
+            const upload=await fetch(REPORTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports:batch.map(({id,createdAt,dateKey,data,text,imageRefs})=>({id,createdAt,dateKey,data,text,imageRefs:imageRefs||[]}))})});
             const uploadData=await upload.json().catch(()=>({}));
             if(!upload.ok||!uploadData.ok)throw new Error(uploadData.error||'No se pudo enviar un lote del historial.');
             const ids=new Set(batch.map(r=>r.id));
@@ -1063,6 +1111,7 @@ Estatus del equipo: ${estatus}`;
             local.dateKey = remote.dateKey;
             local.data = remote.data;
             local.text = remote.text;
+            local.imageRefs = Array.isArray(remote.imageRefs) ? remote.imageRefs : (local.imageRefs || []);
             local.syncStatus = 'synced';
           } else {
             const record = {...remote, syncStatus:'synced'};
@@ -1334,6 +1383,66 @@ Estatus del equipo: ${estatus}`;
       try { return weeklyDocxFromTemplate(m, await weeklyLoadTemplate()); }
       catch (err) { console.error(err); showToast('No se pudo cargar el formato oficial; se generó una versión simple.', 4200); return weeklyDocxBlob(m); }
     }
+
+    async function getHistoryPhotoBlob(record, index) {
+      const local = record.photoBlobs && record.photoBlobs[index];
+      if (local && local.blob instanceof Blob) return local.blob;
+      const ref = record.imageRefs && record.imageRefs[index];
+      if (!ref || !ref.path) return null;
+      const response = await fetch(`${REPORTS_API.replace('/reportes','/reportes/imagen')}?path=${encodeURIComponent(ref.path)}`, {cache:'no-store'});
+      if (!response.ok) throw new Error('No se pudo descargar una fotografía del historial.');
+      return await response.blob();
+    }
+
+    async function photoReviewDocxBlob(records, m) {
+      const tpl = await weeklyLoadTemplate();
+      const entries = [];
+      for (const record of records) {
+        const count = Math.max(record.photoBlobs?.length || 0, record.imageRefs?.length || 0);
+        for (let i=0; i<count; i++) {
+          const blob = await getHistoryPhotoBlob(record, i);
+          if (!blob) continue;
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          const dims = await new Promise((resolve,reject) => {
+            const url = URL.createObjectURL(blob); const img = new Image();
+            img.onload=()=>{const out={w:img.naturalWidth||4,h:img.naturalHeight||3};URL.revokeObjectURL(url);resolve(out);};
+            img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Una fotografía no se pudo abrir.'));}; img.src=url;
+          });
+          entries.push({bytes,w:dims.w,h:dims.h,name:`foto_${entries.length+1}.jpg`});
+        }
+      }
+      if (!entries.length) throw new Error('No hay fotografías guardadas en los reportes de este período.');
+      const rels = [];
+      const cells = [];
+      const maxW = 2743200, maxH = 2926080; // 3.0 x 3.2 pulgadas
+      entries.forEach((entry,i) => {
+        const scale = Math.min(maxW/entry.w, maxH/entry.h);
+        const cx = Math.max(1,Math.round(entry.w*scale)), cy = Math.max(1,Math.round(entry.h*scale));
+        const rid = `rId${10+i}`;
+        rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/review_photo_${i+1}.jpg"/>`);
+        const drawing = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${i+1}" name="Fotografía ${i+1}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${i+1}" name="${entry.name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+        cells.push(`<w:tc><w:tcPr><w:tcW w:w="4680" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${drawing}</w:tc>`);
+      });
+      let rows = '';
+      for (let i=0;i<cells.length;i+=2) rows += `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cells[i]}${cells[i+1] || '<w:tc><w:tcPr><w:tcW w:w="4680" w:type="dxa"/></w:tcPr><w:p/></w:tc>'}</w:tr>`;
+      const table = `<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4680"/><w:gridCol w:w="4680"/></w:tblGrid>${rows}</w:tbl>`;
+      const docHead = tpl.head.replace('<w:document ', '<w:document xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" ');
+      const docXml = docHead + table + tpl.sect;
+      const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/webSettings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.webSettings+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/><Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/><Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/><Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/></Types>';
+      const relXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId8" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/webSettings" Target="webSettings.xml"/><Relationship Id="rId7" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId6" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes" Target="endnotes.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/><Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>' + rels.join('') + '</Relationships>';
+      const unb64 = (s) => { const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u; };
+      const files = tpl.files.map(([name,method,crc,us,data]) => {
+        if (name === 'word/document.xml') return [name,docXml];
+        if (name === 'word/header1.xml') { const fechaLarga = `${String(m.docDate.getDate()).padStart(2,'0')} de ${MESES_ES[m.docDate.getMonth()]} ${m.docDate.getFullYear()}`; return [name,tpl.header.replace(/@@FECHA@@/g,fechaLarga)]; }
+        if (name === '[Content_Types].xml') return [name,contentTypes];
+        if (name === 'word/_rels/document.xml.rels') return [name,relXml];
+        return [name,{bytes:unb64(data),m:method,crc,us}];
+      });
+      entries.forEach((entry,i)=>files.push([`word/media/review_photo_${i+1}.jpg`,{bytes:entry.bytes,m:0,crc:docxCrc32(entry.bytes),us:entry.bytes.length}]));
+      return docxZip(files);
+    }
+
+    function photoReviewFileName(m) { return `Resena_Fotografica_${m.start}_al_${m.end}.docx`; }
     function weeklyFileName(m) {
       return `Informe_${String(m.docDate.getDate()).padStart(2, '0')}_de_${MESES_ES[m.docDate.getMonth()]}._Electromedicina.docx`;
     }
@@ -1389,6 +1498,22 @@ Estatus del equipo: ${estatus}`;
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       weeklyMarkDone(m);
       showToast('Informe descargado.');
+    });
+    $('weeklyPhotoDownload').addEventListener('click', async () => {
+      try {
+        const m = weeklyModel();
+        const records = m.recs.slice().sort((a,b)=>String(a.dateKey||'').localeCompare(String(b.dateKey||'')) || String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+        $('weeklyPhotoDownload').disabled = true;
+        showToast('Preparando reseña fotográfica...');
+        const blob = await photoReviewDocxBlob(records, m);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href=url; a.download=photoReviewFileName(m);
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),5000);
+        showToast('Reseña fotográfica descargada.');
+      } catch (error) {
+        console.error(error); showToast(error.message || 'No se pudo generar la reseña fotográfica.', 4500);
+      } finally { $('weeklyPhotoDownload').disabled = false; }
     });
     historyStorageReady.then(weeklyUpdateDot);
     weeklyUpdateDot();

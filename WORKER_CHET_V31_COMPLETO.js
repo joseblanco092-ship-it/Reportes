@@ -1041,7 +1041,14 @@ function validateIncomingReport(report) {
     data[key] = typeof value === "string" ? value.slice(0, 5000) : "";
   }
 
-  return { id, dateKey, createdAt, data, text };
+  const imageRefs = Array.isArray(report.imageRefs) ? report.imageRefs.slice(0, 20).map(ref => {
+    if (!ref || typeof ref !== "object") return null;
+    const path = String(ref.path || "");
+    if (!/^reportes-fotos\/[A-Za-z0-9_-]{8,128}\/foto_\d{1,2}\.jpg$/.test(path)) return null;
+    return { path, name: String(ref.name || "foto.jpg").slice(0, 120), type: "image/jpeg" };
+  }).filter(Boolean) : [];
+
+  return { id, dateKey, createdAt, data, text, imageRefs };
 }
 
 async function handleReportsGet(request, env, headers) {
@@ -1205,6 +1212,75 @@ async function handleReportsPost(request, env, headers) {
 
 
 // ========================================================
+// ALMACENAMIENTO DE FOTOGRAFÍAS DE REPORTES EN GITHUB
+// ========================================================
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+function base64ToBytes(value) {
+  const binary = atob(String(value || "").replace(/\s/g, ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+async function handleReportImagePost(request, env, headers) {
+  try {
+    const url = new URL(request.url);
+    const id = String(url.searchParams.get("id") || "");
+    const index = Number(url.searchParams.get("index"));
+    if (!/^[A-Za-z0-9_-]{8,128}$/.test(id) || !Number.isInteger(index) || index < 0 || index > 19) {
+      return json({ ok:false, error:"Identificador o número de fotografía inválido." }, 400, headers);
+    }
+    const contentType = (request.headers.get("Content-Type") || "").toLowerCase();
+    if (contentType !== "image/jpeg") return json({ ok:false, error:"Las fotografías deben estar convertidas a JPG." }, 415, headers);
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (!bytes.length || bytes.length > 900 * 1024) return json({ ok:false, error:"La fotografía supera el límite de 900 KB o está vacía." }, 413, headers);
+    const cfg = githubConfig(env);
+    const path = `reportes-fotos/${id}/foto_${index + 1}.jpg`;
+    let sha = null;
+    const existing = await fetch(githubContentUrl(cfg.owner, cfg.repo, path), { method:"GET", headers:githubHeaders(cfg.token) });
+    if (existing.ok) { const old = await existing.json(); sha = old.sha || null; }
+    else if (existing.status !== 404) { const detail=await existing.text(); throw new Error(`No se pudo revisar la fotografía (${existing.status}): ${detail.slice(0,180)}`); }
+    const body = { message:`Fotografía de reporte CHET ${id} #${index+1}`, content:bytesToBase64(bytes) };
+    if (sha) body.sha = sha;
+    const saved = await fetch(githubContentUrl(cfg.owner,cfg.repo,path), { method:"PUT", headers:githubHeaders(cfg.token), body:JSON.stringify(body) });
+    if (!saved.ok) { const detail=await saved.text(); throw new Error(`GitHub no pudo guardar la fotografía (${saved.status}): ${detail.slice(0,220)}`); }
+    return json({ ok:true, path }, 200, headers);
+  } catch (error) {
+    return json({ ok:false, error:error.message || "No se pudo guardar la fotografía." }, 500, headers);
+  }
+}
+async function handleReportImageGet(request, env, headers) {
+  try {
+    const path = String(new URL(request.url).searchParams.get("path") || "");
+    if (!/^reportes-fotos\/[A-Za-z0-9_-]{8,128}\/foto_\d{1,2}\.jpg$/.test(path)) {
+      return json({ ok:false, error:"Ruta de fotografía inválida." }, 400, headers);
+    }
+    const cfg = githubConfig(env);
+    const response = await fetch(githubContentUrl(cfg.owner,cfg.repo,path), { method:"GET", headers:githubHeaders(cfg.token) });
+    if (!response.ok) {
+      const detail=await response.text();
+      return json({ ok:false, error:response.status===404 ? "Fotografía no encontrada." : `No se pudo leer la fotografía (${response.status}): ${detail.slice(0,160)}` }, response.status===404?404:502, headers);
+    }
+    const file = await response.json();
+    if (!file.content || file.encoding !== "base64") return json({ ok:false, error:"El archivo de fotografía no está disponible." }, 502, headers);
+    const bytes = base64ToBytes(file.content);
+    const outHeaders = new Headers(headers);
+    outHeaders.set("Content-Type","image/jpeg");
+    outHeaders.set("Cache-Control","public, max-age=86400");
+    outHeaders.set("X-Content-Type-Options","nosniff");
+    return new Response(bytes,{status:200,headers:outHeaders});
+  } catch (error) {
+    return json({ ok:false, error:error.message || "No se pudo descargar la fotografía." }, 500, headers);
+  }
+}
+
+// ========================================================
 // WORKER PRINCIPAL
 // ========================================================
 
@@ -1272,6 +1348,14 @@ export default {
     // ====================================================
     // HISTORIAL COMPARTIDO DE REPORTES — GITHUB
     // ====================================================
+    if (pathname === "/reportes/imagenes") {
+      if (request.method === "POST") return handleReportImagePost(request, env, headers);
+      return json({ ok:false, error:"Método no permitido para guardar fotografías." }, 405, headers);
+    }
+    if (pathname === "/reportes/imagen") {
+      if (request.method === "GET") return handleReportImageGet(request, env, headers);
+      return json({ ok:false, error:"Método no permitido para consultar fotografías." }, 405, headers);
+    }
     if (pathname === "/reportes") {
       if (request.method === "GET") return handleReportsGet(request, env, headers);
       if (request.method === "POST") return handleReportsPost(request, env, headers);
