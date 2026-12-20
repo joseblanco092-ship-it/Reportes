@@ -1,9 +1,0 @@
-ELECTROMEDICINA CHET - VERSION 41
-
-CORRECCION: archivos "dañados" al abrir
-- Excel (inventario general y por area): el XML de la hoja tenia autoFilter despues de mergeCells (orden invalido
-  para Excel). Corregido el orden, agregado el nombre definido del filtro, fuentes en orden del esquema y limpieza
-  de caracteres de control. Archivos: inventario-app.js
-- Word (informe semanal): antes se descargaba HTML renombrado como .doc, que Word moderno rechaza.
-  Ahora se genera un .docx real. Archivo: index.html (weeklyDocxBlob)
-- Service Worker v41 para que la app descargue los cambios.
