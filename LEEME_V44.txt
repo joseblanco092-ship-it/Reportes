@@ -1,9 +1,0 @@
-ELECTROMEDICINA CHET - VERSION 44
-
-CORRECCION: el total de equipos aumentaba cuando entraba un teléfono nuevo
-- Causa: al entrar un teléfono nuevo, la app reemplaza los IDs antiguos de los equipos sin serial ni bien nacional
-  por IDs estables y marca los viejos como "dados de baja". Los teléfonos que ya tenían la app volvían a activar
-  esas copias viejas (la baja no ganaba aunque fuera más reciente) y mostraban equipos duplicados de más.
-- Arreglo: entre una baja y un equipo activo con el mismo ID gana lo más reciente, igual que en el servidor.
-  Archivo: inventario-app.js (mergeInventories). SW v44.
-- Los teléfonos con el total inflado se corrigen solos en la próxima sincronización; no se pierden datos.
