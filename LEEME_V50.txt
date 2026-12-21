@@ -1,0 +1,14 @@
+ELECTROMEDICINA CHET - V50 REGISTRO Y VERIFICACIÓN DE EQUIPOS DESDE REPORTES
+
+DESPLEGAR EN CLOUDFLARE: WORKER_CHET_V50_INVENTARIO.js (reemplaza el Worker actual completo).
+Es el Worker que pegaste en el chat con la integración ya insertada. No uses WORKER_CHET_V31/V47 ni INTEGRACION_WORKER_*.js.
+
+Qué hace
+- POST /inventario/desde-reporte: al guardar un reporte revisa si el equipo existe (serial, bien nacional, o servicio+equipo+marca+modelo) y lo agrega si no existe.
+- POST /reportes: red de seguridad. Si el teléfono guardó el reporte sin Internet, el equipo se registra cuando el historial se sincroniza.
+- No revive equipos que un usuario eliminó del inventario (previously_deleted).
+- No crea registros sin serial/bien nacional si tampoco hay servicio+equipo+marca+modelo (insufficient_data), para no duplicar.
+- Texto y servicio se normalizan igual que inventario-app.js.
+- Ante conflicto de SHA entre teléfonos relee y reintenta (6 veces).
+
+Frontend: index.html muestra mensajes para los estados nuevos; sw.js sube a v50.

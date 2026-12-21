@@ -335,11 +335,11 @@
         <div class="form-group">
           <div class="photo-actions">
             <button type="button" id="btnCamara" class="btn-file"><span>📷 Tomar foto</span></button>
-            <label for="photoInput" class="btn-file"><span>🖼️ Galería</span></label>
+            <button type="button" id="btnGaleria" class="btn-file"><span>🖼️ Galería</span></button>
           </div>
           <!-- capture="environment" abre directamente la cámara trasera en el teléfono -->
-          <input type="file" id="cameraInput" accept="image/*" capture="environment">
-          <input type="file" id="photoInput" accept="image/*" multiple>
+          <input type="file" id="cameraInput" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" capture="environment">
+          <input type="file" id="photoInput" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple>
           <div class="photo-grid" id="photoGrid"></div>
           <div id="camOverlay" style="display:none">
             <video id="camVideo" autoplay playsinline muted></video>
@@ -404,6 +404,9 @@
     <div class="weekly-preview" id="weeklyPreview"></div>
     <div class="history-toolbar">
       <button type="button" class="btn btn-primary" id="weeklyDownload">Descargar Word (.docx)</button>
+      <button type="button" class="btn btn-outline" id="galleryPick">＋ Agregar fotografías a la reseña</button>
+      <input type="file" id="galleryInput" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none">
+      <div class="history-status" id="galleryStatus">Las fotografías se guardan sin descripción; la fecha de carga se registra automáticamente.</div>
       <button type="button" class="btn btn-outline" id="weeklyPhotoDownload">Descargar reseña fotográfica (.docx)</button>
       <button type="button" class="btn btn-copy" id="weeklyCopy">Copiar texto</button>
       <button type="button" class="btn btn-reset" id="weeklyClose">Volver</button>
@@ -605,12 +608,19 @@
     }
 
     async function compressImage(file, maxSide = 1280, quality = 0.78) {
-      // Las fotos pequeñas no necesitan reducirse (y así no se decodifican).
+      // MIUI/Redmi a veces entrega archivos con MIME vacío aunque el contenido sea JPEG.
+      // Primero intentamos decodificar y convertir; solo copiamos directamente un JPEG
+      // pequeño cuando su tipo está confirmado.
       if (file.size < 500 * 1024 && /^image\/jpeg$/i.test(file.type || '')) return toMemoryFile(file);
       let blob = null;
       try { if (window.createImageBitmap) blob = await viaBitmap(file, maxSide, quality); } catch (e) { blob = null; }
       if (!blob) { try { blob = await viaImgElement(file, maxSide, quality); } catch (e) { blob = null; } }
-      if (!blob) { if (!/^image\/jpeg$/i.test(file.type || '')) throw new Error('No se pudo convertir la fotografía a JPG.'); return toMemoryFile(file); }
+      if (!blob) {
+        const head = new Uint8Array(await file.slice(0, 3).arrayBuffer());
+        const isJpeg = head.length === 3 && head[0] === 0xFF && head[1] === 0xD8 && head[2] === 0xFF;
+        if (isJpeg && file.size <= 900 * 1024) return new File([file], (file.name || 'foto.jpg').replace(/\.[^.]+$/, '') + '.jpg', {type:'image/jpeg',lastModified:Date.now()});
+        throw new Error('Este teléfono entregó una imagen en un formato que el navegador no pudo abrir. Prueba compartirla/guardarla como JPG o actualizar Chrome.');
+      }
       if (blob.size > 850 * 1024) {
         try { const smaller = window.createImageBitmap ? await viaBitmap(file, 1000, 0.65) : null; if (smaller && smaller.size < blob.size) blob = smaller; } catch (e) {}
       }
@@ -701,6 +711,7 @@
       addPhotoFiles(files);
     }
     $('photoInput').addEventListener('change', onPhotoInput);
+    $('btnGaleria').addEventListener('click', () => { const picker=$('photoInput'); picker.value=''; picker.click(); });
     $('cameraInput').addEventListener('change', onPhotoInput);
 
     function renderPhotoGrid() {
@@ -1517,6 +1528,33 @@ Estatus del equipo: ${estatus}`;
       return await response.blob();
     }
 
+    async function uploadStandaloneGallery(files) {
+      const list = Array.from(files || []);
+      if (!list.length) return;
+      $('galleryStatus').textContent = `Preparando ${list.length} fotografía(s)...`;
+      let ok = 0;
+      for (const original of list) {
+        try {
+          const jpg = await compressImage(original, 1280, 0.78);
+          const response = await fetch(`${REPORTS_API}/galeria`, {method:'POST', headers:{'Content-Type':'image/jpeg'}, body:jpg});
+          const result = await response.json().catch(()=>({}));
+          if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo guardar una fotografía.');
+          ok++;
+        } catch (error) { console.error(error); showToast(error.message || 'Error al subir fotografía.', 4500); }
+      }
+      $('galleryStatus').textContent = `${ok} fotografía(s) guardada(s) en la galería compartida.`;
+    }
+    $('galleryPick').addEventListener('click', () => { const picker=$('galleryInput'); picker.value=''; picker.click(); });
+    $('galleryInput').addEventListener('change', async e => { const files=Array.from(e.target.files||[]); e.target.value=''; await uploadStandaloneGallery(files); });
+    $('galleryInput').addEventListener('cancel', () => { $('galleryStatus').textContent='No se seleccionaron fotografías.'; });
+
+    async function getStandaloneGalleryPhotos(start, end) {
+      const response = await fetch(`${REPORTS_API}/galeria`, {cache:'no-store'});
+      if (!response.ok) throw new Error('No se pudo consultar la galería independiente.');
+      const data = await response.json();
+      return (data.photos || []).filter(p => p.timestamp >= Date.parse(start+'T00:00:00') && p.timestamp <= Date.parse(end+'T23:59:59'));
+    }
+
     async function photoReviewDocxBlob(records, m) {
       const tpl = await weeklyLoadTemplate();
       const entries = [];
@@ -1534,7 +1572,16 @@ Estatus del equipo: ${estatus}`;
           entries.push({bytes,w:dims.w,h:dims.h,name:`foto_${entries.length+1}.jpg`});
         }
       }
-      if (!entries.length) throw new Error('No hay fotografías guardadas en los reportes de este período.');
+      const independent = await getStandaloneGalleryPhotos(m.start, m.end);
+      for (const photo of independent) {
+        const response = await fetch(`${REPORTS_API.replace('/reportes','/reportes/imagen')}?path=${encodeURIComponent(photo.path)}`, {cache:'no-store'});
+        if (!response.ok) continue;
+        const blob = await response.blob();
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const dims = await new Promise((resolve,reject) => { const url=URL.createObjectURL(blob); const img=new Image(); img.onload=()=>{const d={w:img.naturalWidth||4,h:img.naturalHeight||3};URL.revokeObjectURL(url);resolve(d);}; img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo abrir una fotografía independiente.'));}; img.src=url; });
+        entries.push({bytes,w:dims.w,h:dims.h,name:`foto_${entries.length+1}.jpg`});
+      }
+      if (!entries.length) throw new Error('No hay fotografías guardadas en los reportes ni en la galería independiente de este período.');
       const rels = [];
       const cells = [];
       const maxW = 2743200, maxH = 2926080; // 3.0 x 3.2 pulgadas

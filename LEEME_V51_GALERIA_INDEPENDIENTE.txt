@@ -1,0 +1,11 @@
+ELECTROMEDICINA CHET - ACTUALIZACIÓN V51
+
+1. Publicar el contenido de Reportes-main en GitHub Pages, reemplazando los archivos existentes.
+2. Desplegar WORKER_CHET_V50_GALERIA_INDEPENDIENTE.js como Worker chetia.
+3. Mantener las variables y vinculaciones actuales del Worker (AI, ALLOWED_ORIGIN, GITHUB_OWNER, GITHUB_REPO y GITHUB_TOKEN).
+
+NOVEDADES:
+- Galería de reportes abierta mediante botón directo, mejor compatibilidad Android/Redmi.
+- Botón en Informe semanal para subir fotografías independientes sin texto ni fecha manual.
+- La fecha de carga se registra automáticamente y las imágenes se incorporan a la reseña fotográfica de su semana.
+- El informe semanal textual no cambia.

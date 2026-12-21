@@ -1,0 +1,20 @@
+ELECTROMEDICINA CHET - VERSION 43
+
+INFORME SEMANAL CON EL FORMATO OFICIAL
+- El Word del informe semanal ahora sale con el formato de entrega: membrete INSALUD (logo), fecha en el
+  encabezado ("Valencia, DD de mes AAAA"), pie de página con la bandera, mismas fuentes y márgenes.
+- La app solo llena el contenido de la semana (Para, De, Fecha, preventivos, correctivos, requerimientos).
+  La fecha del encabezado y la de "Fecha:" salen de la casilla "fecha del informe".
+- Las entradas se ven como en el formato: texto justificado, sin negritas en los campos; el texto de
+  "Trabajos realizados" se separa en un párrafo por línea.
+- Archivos: plantilla-informe.js (NUEVO, contiene el formato), index.html, sw.js (v42).
+- Si plantilla-informe.js no carga, la app genera el Word simple anterior y avisa.
+- Para cambiar el formato (logo, pie, etc.) hay que regenerar plantilla-informe.js a partir de un nuevo .docx.
+
+INVENTARIO: EXPORTAR A WORD (NUEVO EN V43)
+- El botón "Exportar inventario" ahora ofrece dos formatos: Excel (igual que antes) o Word.
+- El Word usa el mismo membrete, logo, fecha de encabezado y pie de página del informe semanal.
+- Al elegir Word la app pregunta Para, De y Fecha (se recuerdan; son los mismos del informe semanal).
+- Contenido: Para/De/Fecha, totales por estatus, resumen por servicio (si son todos) y una tabla por servicio
+  (N.º, Equipo, Marca, Modelo, Serial, N.º de bien, Estatus, Observaciones) con encabezado que se repite en cada página.
+- Archivos: inventario-app.js, inventario.html, inventario-styles.css, sw.js (v43). Usa plantilla-informe.js.

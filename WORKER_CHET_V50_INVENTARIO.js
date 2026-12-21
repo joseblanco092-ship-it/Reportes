@@ -840,7 +840,7 @@ async function getDailyReports(env, dateKey) {
 // ========================================================
 
 const IMAGE_PATH_REGEX =
-  /^reportes-fotos\/[A-Za-z0-9_-]{8,128}\/foto_\d{1,2}\.jpg$/;
+  /^(?:reportes-fotos\/[A-Za-z0-9_-]{8,128}\/foto_\d{1,2}\.jpg|reportes-fotos\/galeria\/\d{13}_[a-f0-9]{32}\.jpg)$/;
 
 function sanitizeImageRefs(refs) {
   if (!Array.isArray(refs)) return [];
@@ -1395,6 +1395,38 @@ async function handleReportImagePost(request, env, headers) {
       error: error.message || "No se pudo guardar la fotografía."
     }, 500, headers);
   }
+}
+
+// Galería independiente para la reseña fotográfica: no requiere reporte, texto ni fecha manual.
+// La marca temporal del nombre del archivo registra automáticamente cuándo se subió.
+async function handleStandaloneGalleryPost(request, env, headers) {
+  try {
+    const type = (request.headers.get("Content-Type") || "").toLowerCase();
+    if (type !== "image/jpeg") return json({ok:false,error:"La imagen debe convertirse a JPG."},415,headers);
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (!bytes.length || bytes.length > MAX_PHOTO_BYTES) return json({ok:false,error:"La imagen supera 900 KB o está vacía."},413,headers);
+    const config = githubConfig(env);
+    const stamp = Date.now();
+    const id = crypto.randomUUID().replace(/-/g, "");
+    const path = `reportes-fotos/galeria/${stamp}_${id}.jpg`;
+    const saved = await fetch(githubContentsUrl(config.owner, config.repo, path), {
+      method:"PUT", headers:githubHeaders(config.token),
+      body:JSON.stringify({message:"Fotografía independiente reseña CHET",content:bytesToBase64(bytes)})
+    });
+    if (!saved.ok) { const detail=await saved.text(); throw new Error(`GitHub no pudo guardar la imagen (${saved.status}): ${detail.slice(0,180)}`); }
+    return json({ok:true,path,timestamp:stamp},200,headers);
+  } catch (error) { return json({ok:false,error:error.message||"No se pudo guardar la imagen."},500,headers); }
+}
+async function handleStandaloneGalleryGet(request, env, headers) {
+  try {
+    const config = githubConfig(env);
+    const response = await fetch(githubContentsUrl(config.owner, config.repo, "reportes-fotos/galeria"), {headers:githubHeaders(config.token)});
+    if (response.status === 404) return json({ok:true,photos:[]},200,headers);
+    if (!response.ok) { const detail=await response.text(); throw new Error(`No se pudo consultar la galería (${response.status}): ${detail.slice(0,160)}`); }
+    const files = await response.json();
+    const photos = (Array.isArray(files)?files:[]).filter(f=>f.type==="file" && /^\d{13}_[a-f0-9]{32}\.jpg$/.test(f.name)).map(f=>({path:`reportes-fotos/galeria/${f.name}`,timestamp:Number(f.name.split("_")[0])}));
+    return json({ok:true,photos},200,headers);
+  } catch (error) { return json({ok:false,error:error.message||"No se pudo consultar la galería."},500,headers); }
 }
 
 // GET /reportes/imagen?path=reportes-fotos/ID/foto_N.jpg
@@ -2302,6 +2334,13 @@ export default {
         403,
         headers
       );
+    }
+
+    // Galería independiente de fotografías para la reseña fotográfica.
+    if (path === "/reportes/galeria") {
+      if (request.method === "POST") return handleStandaloneGalleryPost(request, env, headers);
+      if (request.method === "GET") return handleStandaloneGalleryGet(request, env, headers);
+      return json({ok:false,error:"Método no permitido para galería."},405,headers);
     }
 
     // ====================================================

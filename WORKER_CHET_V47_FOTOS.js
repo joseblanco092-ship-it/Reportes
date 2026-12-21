@@ -1255,10 +1255,37 @@ async function handleReportImagePost(request, env, headers) {
     return json({ ok:false, error:error.message || "No se pudo guardar la fotografía." }, 500, headers);
   }
 }
+async function handleStandaloneGalleryPost(request, env, headers) {
+  try {
+    const type=(request.headers.get("Content-Type")||"").toLowerCase();
+    if(type!=="image/jpeg") return json({ok:false,error:"La imagen debe convertirse a JPG."},415,headers);
+    const bytes=new Uint8Array(await request.arrayBuffer());
+    if(!bytes.length || bytes.length>900*1024) return json({ok:false,error:"La imagen supera 900 KB o está vacía."},413,headers);
+    const cfg=githubConfig(env);
+    const stamp=Date.now();
+    const id=crypto.randomUUID().replace(/-/g,"");
+    const path=`reportes-fotos/galeria/${stamp}_${id}.jpg`;
+    const saved=await fetch(githubContentUrl(cfg.owner,cfg.repo,path),{method:"PUT",headers:githubHeaders(cfg.token),body:JSON.stringify({message:"Fotografía independiente reseña CHET",content:bytesToBase64(bytes)})});
+    if(!saved.ok){const detail=await saved.text();throw new Error(`GitHub no pudo guardar la imagen (${saved.status}): ${detail.slice(0,180)}`);}
+    return json({ok:true,path,timestamp:stamp},200,headers);
+  } catch(error){return json({ok:false,error:error.message||"No se pudo guardar la imagen."},500,headers);}
+}
+async function handleStandaloneGalleryGet(request, env, headers) {
+  try {
+    const cfg=githubConfig(env);
+    const response=await fetch(githubContentUrl(cfg.owner,cfg.repo,"reportes-fotos/galeria"),{headers:githubHeaders(cfg.token)});
+    if(response.status===404) return json({ok:true,photos:[]},200,headers);
+    if(!response.ok){const detail=await response.text();throw new Error(`No se pudo consultar la galería (${response.status}): ${detail.slice(0,160)}`);}
+    const files=await response.json();
+    const photos=(Array.isArray(files)?files:[]).filter(f=>f.type==="file" && /^\d{13}_[a-f0-9]{32}\.jpg$/.test(f.name)).map(f=>({path:`reportes-fotos/galeria/${f.name}`,timestamp:Number(f.name.split("_")[0])}));
+    return json({ok:true,photos},200,headers);
+  } catch(error){return json({ok:false,error:error.message||"No se pudo consultar la galería."},500,headers);}
+}
+
 async function handleReportImageGet(request, env, headers) {
   try {
     const path = String(new URL(request.url).searchParams.get("path") || "");
-    if (!/^reportes-fotos\/[A-Za-z0-9_-]{8,128}\/foto_\d{1,2}\.jpg$/.test(path)) {
+    if (!(/^reportes-fotos\/[A-Za-z0-9_-]{8,128}\/foto_\d{1,2}\.jpg$/.test(path) || /^reportes-fotos\/galeria\/\d{13}_[a-f0-9]{32}\.jpg$/.test(path))) {
       return json({ ok:false, error:"Ruta de fotografía inválida." }, 400, headers);
     }
     const cfg = githubConfig(env);
@@ -1348,6 +1375,11 @@ export default {
     // ====================================================
     // HISTORIAL COMPARTIDO DE REPORTES — GITHUB
     // ====================================================
+    if (pathname === "/reportes/galeria") {
+      if (request.method === "POST") return handleStandaloneGalleryPost(request, env, headers);
+      if (request.method === "GET") return handleStandaloneGalleryGet(request, env, headers);
+      return json({ok:false,error:"Método no permitido para galería."},405,headers);
+    }
     if (pathname === "/reportes/imagenes") {
       if (request.method === "POST") return handleReportImagePost(request, env, headers);
       return json({ ok:false, error:"Método no permitido para guardar fotografías." }, 405, headers);

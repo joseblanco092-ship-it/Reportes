@@ -1,0 +1,36 @@
+ELECTROMEDICINA CHET - VERSIÓN 31
+
+CAMBIOS
+1. Se eliminó la importación automática del archivo respaldo-recuperacion-v23.json durante la migración. El archivo se conserva para recuperación manual, pero no se carga automáticamente.
+2. En instalaciones nuevas, inventario-inicial.json se trata como plantilla. Si GitHub ya tiene equipos, no se reinyecta automáticamente el inventario inicial. Los registros locales nuevos se distinguen mediante IDs de la plantilla y comparación de huellas para instalaciones antiguas v30. El antiguo buffer inventario_chet_local_pre_migracion_v1 también se conserva intacto para recuperación manual y ya no se fusiona automáticamente; los casos ambiguos se guardan en inventario_chet_migracion_revision_v1.
+3. La detección de duplicados en importaciones ahora utiliza serial/bien nacional válidos. No descarta automáticamente dos equipos diferentes que solo comparten tipo y modelo.
+4. El historial usa IndexedDB como almacenamiento principal y migra lo que ya existía en localStorage. localStorage queda como respaldo compatible.
+5. El historial admite búsqueda por texto/equipo, filtro por servicio y rango de fechas.
+6. La sincronización del historial envía lotes de 25 reportes y marca cada lote sincronizado solo después de confirmación del Worker.
+7. El Worker de integración del historial admite paginación de 25 archivos diarios por consulta para evitar exceder límites de subsolicitudes.
+8. Service Worker actualizado a v31.
+
+IMPORTANTE SOBRE EL WORKER
+Este paquete incluye WORKER_CHET_V31_COMPLETO.js, con la IA, sincronización segura del inventario y el historial diario /reportes ya integrados. El código queda preparado para desplegar, pero no se ha desplegado ni probado contra GitHub/Cloudflare real.
+
+SEGURIDAD
+CORS limita navegadores por origen, pero no autentica clientes externos. No se añadió contraseña ni token público a la PWA. En Cloudflare, configura una regla de Rate Limiting para /reportes y /inventario, con umbrales prudentes y monitoreo. Mantén GITHUB_TOKEN como Secret y nunca en archivos HTML/JS.
+
+PUBLICACIÓN
+1. Haz una copia del repositorio Pages actual.
+2. Sube el CONTENIDO de Reportes-main a la raíz del repositorio, sin borrar archivos de datos externos que no formen parte de esta app.
+3. Abre WORKER_CHET_V31_COMPLETO.js y reemplaza el código del Worker chetia por su contenido completo. Conserva las vinculaciones y variables indicadas más abajo.
+4. Despliega el Worker.
+5. Comprueba desde dos teléfonos: crear un reporte offline, recuperar Internet, verificar sincronización y consultar el mismo reporte desde el otro teléfono.
+6. En inventario, verifica que un teléfono nuevo no reintroduzca el respaldo v23 ni inventario inicial antiguo.
+
+NO SE HA PROBADO contra GitHub/Cloudflare real ni en teléfonos físicos; las pruebas locales de sintaxis no sustituyen esa validación.
+
+
+CONFIGURACIÓN DEL WORKER COMPLETO
+- AI: binding Workers AI existente.
+- ALLOWED_ORIGIN: https://joseblanco092-ship-it.github.io (sin barra final).
+- GITHUB_OWNER: joseblanco092-ship-it
+- GITHUB_REPO: Base-de-datos-inventario-chet
+- GITHUB_TOKEN: Secret con permiso Contents Read and write para ese repositorio.
+- No se requiere contraseña ni token dentro de la aplicación. CORS no es autenticación: configura Rate Limiting en Cloudflare.

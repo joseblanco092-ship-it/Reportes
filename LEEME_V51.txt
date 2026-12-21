@@ -1,0 +1,17 @@
+ELECTROMEDICINA CHET - V51 CORRECCIÓN DE GALERÍA Y RESEÑA FOTOGRÁFICA
+
+ARCHIVOS
+- index.html: selector de imágenes reforzado para Android/MIUI (incluido Redmi Note 11), tolerancia a MIME vacío y conversión a JPG cuando el navegador puede decodificar la imagen.
+- WORKER_CHET_V51_COMPLETO.js: integra en el Worker v50 la ruta GET/POST /reportes/galeria que el frontend ya utilizaba, manteniendo la integración de inventario desde reportes.
+- sw.js: caché PWA v51 para forzar la descarga de la versión nueva.
+
+RESEÑA FOTOGRÁFICA
+El botón “Agregar fotografías a la reseña” permite subir imágenes independientes, sin texto ni fecha manual. La fecha/hora de carga se registra automáticamente en el nombre del archivo. Las imágenes se almacenan en GitHub bajo reportes-fotos/galeria y se incorporan a la reseña fotográfica según el período de carga. El informe semanal textual no se modifica.
+
+DESPLIEGUE
+1. Publicar el contenido de esta carpeta en GitHub Pages (incluidos index.html y sw.js).
+2. En Cloudflare Workers, reemplazar el Worker actual por WORKER_CHET_V51_COMPLETO.js y desplegar.
+3. En el teléfono, cerrar completamente la PWA y abrirla de nuevo con Internet para que se actualice la caché.
+
+NOTA
+El selector reforzado mejora compatibilidad, pero si el Redmi entrega un formato HEIC no decodificable por la versión de Chrome instalada, será necesario actualizar Chrome o seleccionar una copia JPG.
