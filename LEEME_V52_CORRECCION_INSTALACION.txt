@@ -1,0 +1,21 @@
+ELECTROMEDICINA CHET — V52 (CORRECCIÓN DE INSTALACIÓN PWA)
+
+CAMBIO PRINCIPAL
+- Se corrigió el Service Worker: antes, si cualquiera de los recursos secundarios de precarga fallaba (por ejemplo, una imagen de bienvenida o un archivo con caché antigua), Promise.all cancelaba toda la instalación del Service Worker. En algunos teléfonos esto podía impedir que Chrome ofreciera instalar la PWA.
+- Ahora cada recurso se precarga de forma independiente. Un recurso secundario que falle se registra en consola, pero no bloquea la instalación.
+- Se conserva el ámbito /Reportes/, el manifiesto, los iconos y la funcionalidad de la aplicación.
+- Se conserva la galería independiente de V51 y la compatibilidad reforzada para Android.
+
+PUBLICACIÓN
+1. En GitHub, abre el repositorio Reportes.
+2. Sube TODO el contenido de esta carpeta Reportes-main a la raíz del repositorio, reemplazando los archivos existentes. No subas la carpeta Reportes-main como una carpeta dentro de otra.
+3. Confirma que estos archivos queden directamente en la raíz publicada: index.html, manifest.json, sw.js, icono_192.png, icono_512.png e icono_512_maskable.png.
+4. Espera a que GitHub Pages termine el despliegue.
+5. En el Redmi, abre en Chrome https://joseblanco092-ship-it.github.io/Reportes/ y vuelve a intentar instalar desde el menú de Chrome.
+
+WORKER
+- Esta actualización no requiere cambiar el Worker para corregir la instalación PWA.
+- Para conservar la galería independiente, el Worker que acompaña esta versión es WORKER_CHET_V51_COMPLETO.js. No despliegues los archivos de Worker con nombres V50.
+
+NOTA
+La corrección evita que una falla de precarga secundaria bloquee el Service Worker. Si Chrome sigue sin mostrar “Instalar aplicación”, se debe revisar la URL publicada y el estado de instalación/manifest en ese dispositivo.

@@ -1,5 +1,5 @@
 // Cambiar este número en cada publicación para que los dispositivos descarguen los archivos nuevos.
-const VERSION = 'v51';
+const VERSION = 'v52';
 const CACHE = 'reportes-pwa-' + VERSION;
 const BASE = '/Reportes/';
 const ICON_V = '?v=8';
@@ -29,12 +29,20 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then((cache) => Promise.all(
-        FILES.map((url) =>
-          fetch(new Request(url, { cache: 'reload' })).then((res) => {
-            if (!res.ok) throw new Error('No se pudo descargar ' + url);
-            return cache.put(url, res);
-          })
-        )
+        FILES.map(async (url) => {
+          try {
+            const res = await fetch(new Request(url, { cache: 'reload' }));
+            if (!res.ok) {
+              console.warn('[CHET PWA] Recurso no precargado:', url, res.status);
+              return;
+            }
+            await cache.put(url, res);
+          } catch (error) {
+            // Un recurso secundario ausente o una falla temporal de red
+            // no debe impedir que Chrome instale la aplicación.
+            console.warn('[CHET PWA] No se pudo precargar:', url, error);
+          }
+        })
       ))
       .then(() => self.skipWaiting())
   );
