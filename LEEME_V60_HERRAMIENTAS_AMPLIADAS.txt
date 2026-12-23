@@ -1,0 +1,20 @@
+ELECTROMEDICINA CHET — VERSIÓN 60
+AMPLIACIÓN DEL APARTADO HERRAMIENTAS
+
+Se parte íntegramente de la versión 59. Se conservaron los módulos existentes y se añadieron 10 calculadoras nuevas en herramientas.html:
+1. Mezcla de oxígeno y aire: FiO2 teórica.
+2. Ventilación alveolar y espacio muerto.
+3. Energía de descarga desde muestras de tensión sobre carga resistiva.
+4. Configuración serie/paralelo de baterías y autonomía estimada.
+5. Resistencia interna aproximada de batería por caída de tensión.
+6. Calorimetría: energía y tiempo de calentamiento.
+7. F0 acumulada por muestras de temperatura.
+8. Conversión de amplitud y tiempo de ECG en papel.
+9. Sesgo y Arms de datos pareados de SpO2.
+10. Incertidumbre combinada y expandida.
+
+No se duplicaron calculadoras ya existentes: Ley de Ohm, potencia, autonomía UPS, conversión de unidades, parámetros ventilatorios básicos, compliance/resistencia, cilindros de oxígeno, infusión, ECG/frecuencia, RCF y F0 simplificada, entre otras.
+
+Advertencias: los resultados son cálculos auxiliares y no sustituyen analizadores calibrados, protocolos de validación, manuales del fabricante ni normas aplicables. En especial, las estimaciones de desfibrilación, FiO2, SpO2, F0 y batería incluyen limitaciones descritas en cada herramienta.
+
+Se incrementó la versión de caché del service worker a v60.

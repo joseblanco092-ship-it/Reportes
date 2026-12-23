@@ -127,6 +127,75 @@ tool(B,'Presión arterial media (PAM)',[n('s','Sistólica (mmHg)',120),n('d','Di
 tool(B,'Centrífuga: RPM y fuerza G (RCF)',[s('mode','Calcular',['RCF desde RPM','RPM desde RCF']),n('r','Radio del rotor (cm)',10),n('x','RPM o RCF',3000)],v=>positive(v.r,v.x)?(v.mode==='RCF desde RPM'?`RCF = ${fmt(1.118e-5*v.r*v.x**2)} × g`:`RPM = ${fmt(Math.sqrt(v.x/(1.118e-5*v.r)))}`):need);
 tool(B,'Autoclave: letalidad F0',[n('t','Temperatura de exposición (°C)',121.1),n('m','Tiempo de exposición (min)',15)],v=>positive(v.t,v.m)?`F0 ≈ ${fmt(v.m*10**((v.t-121.1)/10))} min`:need,'Vapor saturado, temperatura constante, z = 10 °C. No sustituye los indicadores biológicos.');
 
+// ---------- Cálculos biomédicos ampliados ----------
+const X='Cálculos biomédicos ampliados';
+tool(X,'Mezcla de oxígeno y aire: FiO₂ teórica',[
+  n('fio','FiO₂ objetivo (%)',40),n('total','Flujo total de mezcla (L/min)',10)
+],v=>{
+  if(!(v.fio>=21&&v.fio<=100)||!positive(v.total))return 'FiO₂ debe estar entre 21 y 100 % y el flujo debe ser mayor que cero.';
+  const qO2=v.total*(v.fio/100-.21)/.79, qAir=v.total-qO2;
+  return `Oxígeno al 100 %: ${fmt(qO2,5)} L/min\nAire medicinal: ${fmt(qAir,5)} L/min\nFlujo total: ${fmt(v.total,5)} L/min`;
+},'Cálculo ideal suponiendo aire con 21 % de O₂ y mezcla perfecta. No sustituye el mezclador, la medición con analizador de oxígeno ni las verificaciones del fabricante.');
+tool(X,'Ventilación alveolar y espacio muerto',[
+  n('vt','Volumen corriente (mL)',500),n('vd','Espacio muerto (mL)',150),n('rr','Frecuencia respiratoria (resp/min)',15)
+],v=>{
+  if(!positive(v.vt,v.rr)||v.vd<0||v.vd>=v.vt)return 'El volumen corriente debe ser mayor que cero y el espacio muerto debe ser ≥ 0 y menor que el volumen corriente.';
+  const va=(v.vt-v.vd)*v.rr/1000, vm=v.vt*v.rr/1000;
+  return `Ventilación minuto: ${fmt(vm,5)} L/min\nVentilación alveolar estimada: ${fmt(va,5)} L/min\nFracción de espacio muerto: ${fmt(v.vd/v.vt*100,4)} %`;
+},'Modelo simplificado: VA = (VT − VD) × frecuencia. No estima por sí solo la ventilación efectiva de un paciente.');
+tool(X,'Desfibrilador: energía de una descarga desde muestras de tensión',[
+  {k:'samples',label:'Muestras de tensión sobre la carga (V), separadas por espacio o ;',def:'0 500 1200 1800 1200 500 0',text:true},
+  n('r','Resistencia de carga (Ω)',50),n('dt','Intervalo entre muestras (ms)',1)
+],v=>{
+  const a=list(v.samples);if(a.length<2||a.some(x=>!Number.isFinite(x))||!positive(v.r,v.dt))return 'Introduce al menos dos muestras válidas, una resistencia y un intervalo mayores que cero.';
+  const imax=Math.max(...a.map(x=>Math.abs(x)))/v.r, pmax=Math.max(...a.map(x=>x*x/v.r));
+  const e=a.reduce((sum,x)=>sum+x*x/v.r,0)*(v.dt/1000);
+  return `Muestras: ${a.length}\nCorriente pico estimada: ${fmt(imax,6)} A\nPotencia pico estimada: ${fmt(pmax,6)} W\nEnergía aproximada: ${fmt(e,7)} J`;
+},'Integración rectangular aproximada de E = Σ(V²/R × Δt), suponiendo resistencia constante y muestras uniformemente espaciadas de tensión medida en la carga. La precisión depende de la frecuencia de muestreo y del ancho de banda. No usar como sustituto de un analizador calibrado ni para validar seguridad.');
+tool(X,'Batería: configuración serie/paralelo y autonomía',[
+  n('vc','Tensión nominal de cada celda (V)',3.7),n('ahc','Capacidad de cada celda (Ah)',2.2),n('ns','Celdas en serie',3),n('np','Ramas en paralelo',2),n('load','Consumo de la carga (W)',15),n('eff','Rendimiento del convertidor (%)',85),n('usable','Fracción utilizable de capacidad (%)',80)
+],v=>{
+  if(!positive(v.vc,v.ahc,v.ns,v.np,v.load,v.eff,v.usable)||!Number.isInteger(v.ns)||!Number.isInteger(v.np)||v.eff>100||v.usable>100)return need;
+  const volts=v.vc*v.ns, ah=v.ahc*v.np, wh=volts*ah, usable=wh*v.usable/100*v.eff/100, h=usable/v.load;
+  return `Tensión nominal del paquete: ${fmt(volts,5)} V\nCapacidad: ${fmt(ah,5)} Ah\nEnergía nominal: ${fmt(wh,5)} Wh\nEnergía útil estimada: ${fmt(usable,5)} Wh\nAutonomía estimada: ${fmt(h,5)} h (${fmt(h*60,5)} min)`;
+},'Estimación ideal. La capacidad real depende de química, temperatura, envejecimiento y tasa de descarga. Las celdas deben ser compatibles y contar con BMS y protecciones adecuadas; no mezclar celdas de distinto estado.');
+tool(X,'Batería: resistencia interna aproximada por caída de tensión',[
+  n('v0','Tensión en vacío (V)',12.6),n('vl','Tensión bajo carga (V)',12.1),n('i','Corriente de carga (A)',2)
+],v=>v.v0>v.vl&&positive(v.i)?`Resistencia interna aproximada: ${fmt((v.v0-v.vl)/v.i,6)} Ω\nCaída de tensión: ${fmt(v.v0-v.vl,6)} V\nPotencia disipada equivalente: ${fmt((v.v0-v.vl)*v.i,6)} W`: 'La tensión en vacío debe ser mayor que la tensión bajo carga y la corriente debe ser positiva.', 'Estimación dependiente del estado de carga, temperatura, conexiones y tiempo transcurrido desde la aplicación de la carga. No reemplaza una prueba de capacidad.');
+tool(X,'Calorimetría: energía y tiempo de calentamiento',[
+  n('m','Masa (kg)',1),n('c','Calor específico (kJ/kg·°C)',4.186),n('t0','Temperatura inicial (°C)',20),n('t1','Temperatura final (°C)',100),n('w','Potencia del calentador (W)',1000),n('eff','Eficiencia estimada (%)',80)
+],v=>{
+  if(!positive(v.m,v.c,v.w,v.eff)||v.t1<=v.t0||v.eff>100)return need;
+  const kj=v.m*v.c*(v.t1-v.t0), h=kj*1000/(v.w*v.eff/100)/3600;
+  return `Incremento térmico: ${fmt(v.t1-v.t0,5)} °C\nEnergía ideal: ${fmt(kj,6)} kJ (${fmt(kj/3600,6)} kWh)\nTiempo estimado: ${fmt(h,6)} h (${fmt(h*60,5)} min)`;
+},'Modelo ideal de calentamiento sensible. No incluye pérdidas, evaporación, masa del recipiente ni variaciones de potencia; no sirve para validar ciclos de esterilización.');
+tool(X,'Autoclave: letalidad F₀ acumulada por muestras',[
+  {k:'temps',label:'Temperaturas sucesivas (°C), separadas por espacio o ;',def:'110 115 121 121 121 115',text:true},
+  n('dt','Intervalo uniforme entre muestras (min)',1),n('ref','Temperatura de referencia Tref (°C)',121.1),n('z','Valor z (°C)',10)
+],v=>{
+  const a=list(v.temps);if(a.length<1||a.some(x=>!Number.isFinite(x))||!positive(v.dt,v.z)||Number.isNaN(v.ref))return need;
+  const f0=a.reduce((sum,t)=>sum+v.dt*Math.pow(10,(t-v.ref)/v.z),0);
+  return `Muestras: ${a.length}\nDuración representada: ${fmt(a.length*v.dt,5)} min\nF₀ acumulado estimado: ${fmt(f0,7)} min`;
+},'Suma aproximada con intervalos uniformes y un valor z definido por el proceso. La primera muestra se considera representativa de un intervalo completo. No sustituye la validación del ciclo, sensores calibrados ni indicadores biológicos.');
+tool(X,'ECG: conversión de amplitud y tiempo en papel',[
+  n('mmv','Altura de la señal (mm)',10),s('gain','Ganancia del ECG (mm/mV)',['5','10','20'],'10'),n('mmt','Distancia horizontal (mm)',25),s('speed','Velocidad del papel (mm/s)',['12.5','25','50'],'25')
+],v=>positive(v.mmv,v.mmt)?`Amplitud: ${fmt(v.mmv/Number(v.gain),6)} mV\nDuración: ${fmt(v.mmt/Number(v.speed)*1000,6)} ms\nA ${v.speed} mm/s, 1 mm = ${fmt(1000/Number(v.speed),5)} ms` :need,'Conversión geométrica de la cuadrícula. Verifica la velocidad y ganancia seleccionadas en el monitor o electrocardiógrafo.');
+tool(X,'SpO₂: sesgo y Arms de un conjunto de mediciones',[
+  {k:'ref',label:'Valores de referencia (por ejemplo, cooxímetro), separados por espacio o ;',def:'95 97 98 92 96',text:true},
+  {k:'dev',label:'Valores del pulsioxímetro en el mismo orden',def:'94 96 97 91 95',text:true}
+],v=>{
+  const a=list(v.ref),b=list(v.dev);if(!a.length||a.length!==b.length||a.some(x=>!Number.isFinite(x))||b.some(x=>!Number.isFinite(x)))return 'Introduce dos listas válidas con el mismo número de pares.';
+  const e=b.map((x,i)=>x-a[i]),bias=e.reduce((s,x)=>s+x,0)/e.length,arms=Math.sqrt(e.reduce((s,x)=>s+x*x,0)/e.length),max=Math.max(...e.map(Math.abs));
+  return `Pares analizados: ${a.length}\nSesgo medio: ${fmt(bias,5)} puntos porcentuales\nArms: ${fmt(arms,5)} puntos porcentuales\nMayor error absoluto: ${fmt(max,5)} puntos porcentuales`;
+},'Cálculo matemático sobre datos pareados. No demuestra cumplimiento de ISO 80601-2-61: la validación requiere protocolo, población, rango de saturación, referencia y condiciones de ensayo definidos.');
+tool(X,'Metrología: incertidumbre combinada y expandida',[
+  {k:'u',label:'Incertidumbres estándar independientes (misma unidad), separadas por espacio o ;',def:'0.2 0.3 0.1',text:true},n('k','Factor de cobertura k',2)
+],v=>{
+  const a=list(v.u);if(!a.length||a.some(x=>!Number.isFinite(x)||x<0)||!positive(v.k))return need;
+  const uc=Math.sqrt(a.reduce((s,x)=>s+x*x,0)),U=v.k*uc;
+  return `Incertidumbre estándar combinada: ${fmt(uc,7)}\nFactor de cobertura k: ${fmt(v.k,5)}\nIncertidumbre expandida U: ±${fmt(U,7)}\nComponentes consideradas: ${a.length}`;
+},'Supone componentes independientes expresadas como incertidumbres estándar y en la misma unidad. No incluye coeficientes de sensibilidad ni covarianzas; documenta el presupuesto de incertidumbre completo.');
+
 // ---------- Gestión y conversiones ----------
 const G='Mantenimiento y conversiones';
 tool(G,'Disponibilidad, MTBF y MTTR',[n('h','Horas del período',720),n('stop','Horas fuera de servicio',24),n('f','Número de fallas',2)],v=>positive(v.h,v.f)&&v.stop>=0&&v.stop<=v.h?`MTBF = ${fmt((v.h-v.stop)/v.f)} h\nMTTR = ${fmt(v.stop/v.f)} h\nDisponibilidad = ${fmt((v.h-v.stop)/v.h*100)} %`:need);
