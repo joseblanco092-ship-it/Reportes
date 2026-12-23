@@ -1,8 +1,8 @@
 {
   "id": "/Reportes/",
-  "name": "Generador de Reportes Técnicos",
-  "short_name": "Reportes CHET",
-  "description": "Reportes de mantenimiento de equipos médicos – Electromedicina CHET",
+  "name": "ELECTROMEDICINA CHET v61.5",
+  "short_name": "CHET v61.5",
+  "description": "Gestión técnica e ingeniería biomédica – Electromedicina CHET",
   "start_url": "/Reportes/",
   "scope": "/Reportes/",
   "display": "standalone",
@@ -11,8 +11,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#0a1f4d",
+  "background_color": "#f3f6fa",
+  "theme_color": "#102f50",
   "lang": "es",
   "icons": [
     {

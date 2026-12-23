@@ -23,7 +23,31 @@
 .category-card strong{font-size:.92rem;line-height:1.2}.category-card small{font-size:.74rem;color:var(--muted)}
 .menu-head{margin:14px 0 8px;color:var(--muted);font-size:.88rem}.menu-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.back-menu{border:1px solid var(--line);background:var(--card);color:var(--primary);border-radius:8px;padding:8px 11px;font:inherit;cursor:pointer}.category-grid[hidden],.menu-head[hidden],.menu-toolbar[hidden],.norm-content[hidden]{display:none!important}.empty-menu{padding:18px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:12px}.ncard details{margin-top:8px;border-top:1px solid var(--line);padding-top:7px}.ncard summary{cursor:pointer;font-size:.8rem;color:var(--primary);font-weight:700}.ncard p{font-size:.82rem;margin:7px 0}.type-normativo{background:#dcfce7;color:#166534}.type-referencia{background:#dbeafe;color:#1d4ed8}.type-fabricante{background:#fef3c7;color:#92400e}
 @media(max-width:560px){.toolbar{grid-template-columns:1fr}.convertgrid{grid-template-columns:1fr 1fr}}
-</style></head><body><main>
+</style>
+<style id="chet-v615-tools-theme">
+:root{--bg:#f3f6fa;--card:#fff;--text:#17283b;--muted:#64788d;--line:#d8e2ec;--primary:#174c78;--ok:#16804a;--bad:#bd3434}
+[data-theme=dark]{--bg:#0d1725;--card:#172437;--text:#e7eef6;--muted:#a8b8c9;--line:#34475d;--primary:#69b7f2;--ok:#5bd49a;--bad:#ff8585}
+body{padding:clamp(12px,3vw,24px);font-size:15px}
+main{max-width:980px}
+input,select{min-height:46px;border-radius:11px;border-color:var(--line);padding:12px 14px}
+#q{margin:4px 0 12px;box-shadow:0 3px 12px rgba(16,42,67,.04)}
+.menu-head{padding:5px 2px;font-weight:550}
+.category-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:13px}
+.category-card{border-radius:16px;padding:17px;min-height:148px;box-shadow:0 5px 18px rgba(16,42,67,.045)}
+.category-card.active{padding:16px}
+.category-icon{width:46px;height:46px;border-radius:14px}
+.menu-toolbar{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--card);align-items:center}
+.back-menu{border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--primary);padding:9px 12px;min-height:40px}
+details{border-radius:13px;box-shadow:0 3px 12px rgba(16,42,67,.035);overflow:hidden}
+summary{padding:15px 16px}
+.body{padding:0 16px 17px}
+.out{border-radius:11px;background:color-mix(in srgb,var(--primary) 5%,var(--card))}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:520px){body{padding:11px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.category-card{padding:12px;min-height:136px}.category-card.active{padding:11px}.category-card strong{font-size:.88rem}.category-icon{width:40px;height:40px}.menu-toolbar{gap:8px;flex-wrap:wrap}}
+@media(max-width:350px){.category-grid{grid-template-columns:1fr}}
+</style>
+
+</head><body><main>
 <input id="q" type="search" placeholder="Buscar una norma, equipo o parámetro…" aria-label="Buscar normativa">
 <div class="intro"><strong>Biblioteca de normativa técnica biomédica</strong><br>Consulta por equipo, instalación o área técnica. Cada ficha diferencia los requisitos normativos de los valores de referencia y de los datos que dependen del fabricante.</div>
 <section class="quick" aria-label="Valores numéricos de consulta">

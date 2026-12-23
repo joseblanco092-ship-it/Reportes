@@ -24,3 +24,16 @@
 .form-grid input[list]{background-color:#fbfdff}
 
 .export-format{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.fmt-opt{cursor:pointer;display:block}.fmt-opt input{position:absolute;opacity:0;pointer-events:none}.fmt-opt span{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:2px solid var(--line);border-radius:13px;background:#fff}.fmt-opt b{font-size:14px;color:var(--navy)}.fmt-opt small{font-size:11px;color:var(--muted)}.fmt-opt input:checked+span{border-color:var(--blue);background:#eef5fc}.fmt-opt input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}.export-word{margin-top:12px}.export-word[hidden]{display:none}.export-word input{width:100%;border:1px solid #cfd9e4;border-radius:10px;padding:12px;background:#fff;color:var(--ink);font:inherit;font-size:14px;margin-bottom:12px}.export-word input:last-child{margin-bottom:0}
+
+
+/* ELECTROMEDICINA CHET v61.5 — refinamiento visual, sin cambios funcionales */
+:root{--navy:#102f50;--navy2:#174c78;--blue:#247fba;--line:#d8e2ec;--surface:#fff}
+body{background:#f3f6fa}
+.app-shell{max-width:1120px}
+.topbar{background:#102f50}
+.hero,.workspace,.stat-card,.panel,.modal-card{border-radius:16px}
+.hero{box-shadow:0 7px 22px rgba(16,42,67,.07)}
+.stat-card,.workspace{border:1px solid #dce5ee;box-shadow:0 5px 18px rgba(16,42,67,.045)}
+.btn{min-height:44px;border-radius:10px}
+input,select,textarea{border-radius:10px}
+@media(max-width:600px){body{padding-left:10px;padding-right:10px}.hero{gap:14px}.stats{gap:9px}.stat-card{min-width:0;padding:12px}.workspace{padding:14px}}

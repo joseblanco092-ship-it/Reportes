@@ -245,6 +245,62 @@
     .tools-nav .theme-toggle { color:#fff; border-color:rgba(255,255,255,.65); background:rgba(255,255,255,.14); font-size:14px; }
     #toolsFrame { flex:1; width:100%; border:0; }
   </style>
+
+  <style id="chet-v615-visual-refresh">
+    :root {
+      --primary:#123b63; --primary-hover:#0b2b49; --bg-body:#f3f6fa;
+      --bg-card:#ffffff; --bg-soft:#edf3f8; --border-color:#d7e0e9;
+      --card-border:#dce5ee; --text-main:#17283b;
+      --radius:14px; --shadow:0 8px 26px rgba(16,42,67,.07);
+      --bg-input:#fff;
+    }
+    html[data-theme="dark"] {
+      --primary:#69b7f2; --primary-hover:#8bc9f7; --bg-body:#0d1725;
+      --bg-card:#172437; --bg-soft:#1d3047; --border-color:#34475d;
+      --card-border:#2a3d54; --text-main:#e7eef6; --bg-input:#1b2b40;
+      --shadow:0 8px 26px rgba(0,0,0,.18);
+    }
+    body { padding: max(12px,env(safe-area-inset-top)) 12px max(32px,env(safe-area-inset-bottom)); line-height:1.55; }
+    .container { max-width:760px; }
+    .top-bar { align-items:center; gap:9px; margin-bottom:14px; }
+    header { text-align:left; padding:20px 19px; margin:8px 0 18px; border-radius:18px;
+      background:linear-gradient(115deg,#102f50,#174c78); color:#fff;
+      box-shadow:0 10px 24px rgba(11,43,73,.16); }
+    header h1 { font-size:clamp(1.25rem,5vw,1.8rem); line-height:1.2; letter-spacing:.015em; }
+    header p { color:#d6e9f8; font-size:.92rem; margin-top:7px; }
+    header p::before { content:"Gestión técnica · Ingeniería biomédica"; display:block; color:#b8d9f2; font-size:.78rem; font-weight:650; letter-spacing:.035em; margin-bottom:5px; }
+    .card { border:1px solid var(--card-border); border-radius:16px; box-shadow:var(--shadow); padding:clamp(14px,3.5vw,22px); margin:14px 0; }
+    .section-title { border-left:4px solid #2b8bd0; border-radius:0 8px 8px 0; background:var(--bg-soft);
+      padding:10px 12px; margin:22px 0 14px; font-size:.91rem; font-weight:750; letter-spacing:.025em; }
+    .form-group { margin-bottom:16px; }
+    label { font-weight:650; }
+    input,select,textarea { border-radius:10px !important; min-height:44px; border-color:var(--border-color) !important; }
+    input:focus,select:focus,textarea:focus { outline:2px solid color-mix(in srgb,#2b8bd0 24%,transparent); border-color:#328bc8 !important; }
+    .row { gap:12px; }
+    .btn,.btn-file,.theme-toggle,.menu-btn { border-radius:10px !important; min-height:44px; font-weight:650; transition:transform .16s,box-shadow .16s,background .16s; }
+    .btn-primary { box-shadow:0 4px 12px rgba(18,59,99,.17); }
+    .btn:active,.btn-file:active,.theme-toggle:active { transform:scale(.985); }
+    .photo-actions { gap:10px; }
+    .photo-grid { gap:10px; }
+    .report-output,.weekly-preview { border-radius:12px; }
+    .main-menu { border:1px solid var(--card-border); border-radius:13px; box-shadow:0 14px 34px rgba(0,0,0,.15); overflow:hidden; }
+    .main-menu button { min-height:46px; }
+    #installApp { margin:0 0 12px; }
+    button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
+    @media (max-width:560px) {
+      body { padding-left:10px; padding-right:10px; }
+      .container { width:100%; }
+      header { padding:18px 16px; }
+      .card { padding:14px; }
+      .row { gap:8px; }
+      .row > .form-group { min-width:0; }
+      .actions-grid { gap:9px; }
+      .actions-grid .btn { width:100%; }
+      input,select,textarea { max-width:100%; font-size:16px; }
+      .photo-actions > * { flex:1 1 0; }
+    }
+  </style>
+
 </head>
 <body>
   <!-- Splash screen -->
@@ -270,7 +326,7 @@
       <button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button>
     </div>
     <header>
-      <h1>Generador de Reportes Técnicos</h1>
+      <h1>ELECTROMEDICINA CHET</h1>
       <p>Mantenimiento de equipos médicos</p>
     </header>
     <button type="button" class="theme-toggle" id="installApp" hidden>📲 Instalar app</button>

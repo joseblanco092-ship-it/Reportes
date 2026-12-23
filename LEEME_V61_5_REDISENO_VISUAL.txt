@@ -1,0 +1,10 @@
+ELECTROMEDICINA CHET v61.5 — REDISEÑO VISUAL
+
+Base: proyecto original v61.4.
+- Renovación visual de la pantalla principal, formularios y paneles.
+- Identidad institucional azul marino y azul técnico, superficies claras y modo oscuro equilibrado.
+- Refinamiento visual de Herramientas, Normas e Inventario.
+- Ajustes mobile-first de espaciado, controles táctiles y rejillas.
+- Actualización de metadatos PWA y caché del Service Worker a v61.5.
+
+Alcance: cambios visuales y metadatos. Se conservaron los módulos, identificadores, formularios, scripts de lógica y datos originales.

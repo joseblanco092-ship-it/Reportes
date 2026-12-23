@@ -29,6 +29,30 @@ summary{padding:14px;font-weight:700;cursor:pointer}
 .tool-list[hidden],.category-grid[hidden],.menu-head[hidden],.menu-toolbar[hidden]{display:none!important}
 .empty-menu{padding:18px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:12px}
 </style>
+
+<style id="chet-v615-tools-theme">
+:root{--bg:#f3f6fa;--card:#fff;--text:#17283b;--muted:#64788d;--line:#d8e2ec;--primary:#174c78;--ok:#16804a;--bad:#bd3434}
+[data-theme=dark]{--bg:#0d1725;--card:#172437;--text:#e7eef6;--muted:#a8b8c9;--line:#34475d;--primary:#69b7f2;--ok:#5bd49a;--bad:#ff8585}
+body{padding:clamp(12px,3vw,24px);font-size:15px}
+main{max-width:980px}
+input,select{min-height:46px;border-radius:11px;border-color:var(--line);padding:12px 14px}
+#q{margin:4px 0 12px;box-shadow:0 3px 12px rgba(16,42,67,.04)}
+.menu-head{padding:5px 2px;font-weight:550}
+.category-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:13px}
+.category-card{border-radius:16px;padding:17px;min-height:148px;box-shadow:0 5px 18px rgba(16,42,67,.045)}
+.category-card.active{padding:16px}
+.category-icon{width:46px;height:46px;border-radius:14px}
+.menu-toolbar{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--card);align-items:center}
+.back-menu{border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--primary);padding:9px 12px;min-height:40px}
+details{border-radius:13px;box-shadow:0 3px 12px rgba(16,42,67,.035);overflow:hidden}
+summary{padding:15px 16px}
+.body{padding:0 16px 17px}
+.out{border-radius:11px;background:color-mix(in srgb,var(--primary) 5%,var(--card))}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:520px){body{padding:11px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.category-card{padding:12px;min-height:136px}.category-card.active{padding:11px}.category-card strong{font-size:.88rem}.category-icon{width:40px;height:40px}.menu-toolbar{gap:8px;flex-wrap:wrap}}
+@media(max-width:350px){.category-grid{grid-template-columns:1fr}}
+</style>
+
 </head>
 <body>
 <main>
