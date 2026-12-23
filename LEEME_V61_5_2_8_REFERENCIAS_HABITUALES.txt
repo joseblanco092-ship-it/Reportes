@@ -1,0 +1,14 @@
+ELECTROMEDICINA CHET - v61.5.2.8
+
+Actualización incremental sobre v61.5.2.7. Se añadieron referencias habituales donde existen datos técnicos o clínicos útiles, distinguiéndolos de límites normativos y especificaciones del fabricante.
+
+- Electrobisturí: banda habitual de RF y aclaración de que corte/coagulación pueden compartir portadora y diferir en forma de onda/modulación.
+- SpO2: referencias típicas de Arms según tipo de sensor y rango de validación.
+- Desfibrilador: energías clínicas adultas orientativas, separadas de tolerancias de mantenimiento.
+- Ventilación: referencias clínicas de VT, PEEP y frecuencia respiratoria, expresamente no presentadas como ajustes universales ni límites técnicos.
+- Incubadoras: referencia de 37 °C para aplicaciones de cultivo celular/microbiología, aclarando que depende del uso.
+- Service Worker actualizado a v61.5.2.8.
+
+No se modificó la lógica de reportes, inventario, cámara, fotografías ni envío por WhatsApp.
+- Esterilización por vapor: presión aproximada de vapor saturado para 121 °C y 134 °C, diferenciando presión absoluta y manométrica.
+- Desfibrilador: referencia clínica de energía añadida también en la ficha técnica ampliada; separada de los límites de prueba.
