@@ -11,3 +11,7 @@ Cambios realizados sobre la versión 60:
 - Se conservan las funciones de cálculo, datos, textos de referencia, filtros por tipo y fuentes existentes.
 
 Las ilustraciones son SVG integrados en HTML: no requieren conexión a internet ni archivos de imagen externos.
+
+CORRECCIÓN V61.1:
+- Se corrigió una referencia a un selector de especialidad que ya no existe en la nueva interfaz visual de Normas. Esa referencia detenía el JavaScript y evitaba que se dibujaran las tarjetas y valores de consulta rápida.
+- Se protegió la inicialización y actualización de ese selector opcional.
