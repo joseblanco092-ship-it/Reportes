@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herramientas de ingeniería · CHET</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--text:#1e293b;--muted:#64748b;--line:#cbd5e1;--primary:#0f4c81;--ok:#15803d;--bad:#b91c1c}
+[data-theme=dark]{--bg:#0b1220;--card:#151e30;--text:#e2e8f0;--muted:#94a3b8;--line:#334155;--primary:#4d9de0;--ok:#4ade80;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px}
+main{max-width:640px;margin:auto}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
+h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.6px;color:var(--primary);margin:20px 0 8px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+summary{padding:14px;font-weight:700;cursor:pointer}
+.body{padding:0 14px 14px}label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin:10px 0 4px}
+.out{margin-top:12px;padding:12px;border-radius:8px;border:1px dashed var(--line);white-space:pre-line;font-weight:600}
+.out.ok{border:2px solid var(--ok)}.out.bad{border:2px solid var(--bad)}
+.note{font-size:.76rem;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<input id="q" type="search" placeholder="Buscar herramienta…" aria-label="Buscar herramienta">
+<div id="list"></div>
+</main>
+<script>
+'use strict';
+try{document.documentElement.dataset.theme=localStorage.getItem('reporte_tecnico_tema')||'light'}catch(e){}
+
+// ---------- Utilidades ----------
+const TOOLS=[];
+const tool=(cat,name,inputs,calc,note)=>TOOLS.push({cat,name,inputs,calc,note});
+const n=(k,label,def='')=>({k,label,def:String(def)});
+const s=(k,label,options,def)=>({k,label,options,def:def??options[0]});
+const fmt=(x,d=4)=>Number.isFinite(x)?Number(x.toPrecision(d)).toLocaleString('es',{maximumFractionDigits:8}):'—';
+// Notación de ingeniería: 0.0047 F -> 4,7 mF
+function eng(x,u){
+  if(!Number.isFinite(x))return '—';if(x===0)return '0 '+u;
+  const p=['p','n','µ','m','','k','M','G'];const i=Math.max(-4,Math.min(3,Math.floor(Math.log10(Math.abs(x))/3+1e-9)));
+  return fmt(x/Math.pow(1000,i))+' '+p[i+4]+u;
+}
+const positive=(...v)=>v.every(x=>x>0);
+const need='Completa los datos con valores válidos.';
+const verdict=(ok,text)=>({ok,text:(ok?'✓ CUMPLE\n':'✗ NO CUMPLE\n')+text});
+const list=t=>String(t).split(/[;\s]+/).filter(Boolean).map(x=>Number(x.replace(',','.')));
+
+// ---------- Electrónica básica ----------
+const E='Electrónica básica';
+tool(E,'Ley de Ohm y potencia (llena 2)',[n('V','Voltaje (V)'),n('I','Corriente (A)'),n('R','Resistencia (Ω)'),n('P','Potencia (W)')],v=>{
+  let {V,I,R,P}=v;const k=[V,I,R,P].filter(x=>!Number.isNaN(x));
+  if(k.length!==2||!positive(...k))return 'Llena exactamente dos campos con valores mayores que cero.';
+  if(V&&I){R=V/I;P=V*I}else if(V&&R){I=V/R;P=V*I}else if(V&&P){I=P/V;R=V/I}else if(I&&R){V=I*R;P=V*I}else if(I&&P){V=P/I;R=V/I}else{V=Math.sqrt(P*R);I=V/R}
+  return `V = ${eng(V,'V')}\nI = ${eng(I,'A')}\nR = ${eng(R,'Ω')}\nP = ${eng(P,'W')}`});
+tool(E,'Código de colores de resistencias',(()=>{const c=['Negro','Marrón','Rojo','Naranja','Amarillo','Verde','Azul','Violeta','Gris','Blanco'];return [
+  s('bands','Número de bandas',['4','5']),s('a','Banda 1',c,'Marrón'),s('b','Banda 2',c),s('c','Banda 3 (solo 5 bandas)',c),s('m','Multiplicador',[...c,'Dorado','Plateado'],'Rojo'),
+  s('t','Tolerancia',['Dorado ±5%','Plateado ±10%','Marrón ±1%','Rojo ±2%','Verde ±0,5%','Azul ±0,25%','Violeta ±0,1%'])]})(),v=>{
+  const c=['Negro','Marrón','Rojo','Naranja','Amarillo','Verde','Azul','Violeta','Gris','Blanco'];
+  const d=v.bands==='4'?c.indexOf(v.a)*10+c.indexOf(v.b):c.indexOf(v.a)*100+c.indexOf(v.b)*10+c.indexOf(v.c);
+  const e=v.m==='Dorado'?-1:v.m==='Plateado'?-2:c.indexOf(v.m),R=d*Math.pow(10,e),t=parseFloat(v.t.split('±')[1].replace(',','.'))/100;
+  return `${eng(R,'Ω')} ${v.t.split(' ')[1]}\nRango: ${eng(R*(1-t),'Ω')} a ${eng(R*(1+t),'Ω')}`});
+tool(E,'Código SMD y de capacitor cerámico',[{k:'code',label:'Código (ej. 472, 1001, 4R7, 104)',def:'',text:true},s('kind','Componente',['Resistencia','Capacitor'])],v=>{
+  const c=v.code.trim().toUpperCase();let x;
+  if(/^\d*R\d*$/.test(c)&&c.length>1)x=Number(c.replace('R','.'));
+  else if(/^\d{3,4}$/.test(c))x=Number(c.slice(0,-1))*Math.pow(10,Number(c.slice(-1)));
+  else return 'Escribe 3 o 4 dígitos, o notación con R.';
+  return v.kind==='Resistencia'?eng(x,'Ω'):eng(x*1e-12,'F')});
+tool(E,'Resistencias o capacitores en serie y paralelo',[s('kind','Componente',['Resistencias','Capacitores']),{k:'vals',label:'Valores separados por espacio o ;',def:'',text:true}],v=>{
+  const a=list(v.vals);if(a.length<2||!positive(...a))return 'Escribe al menos dos valores mayores que cero.';
+  const sum=a.reduce((x,y)=>x+y,0),inv=1/a.reduce((x,y)=>x+1/y,0),R=v.kind==='Resistencias';
+  return `Serie: ${fmt(R?sum:inv,6)}\nParalelo: ${fmt(R?inv:sum,6)}\n(en la misma unidad que escribiste)`});
+tool(E,'Divisor de voltaje',[n('vin','Voltaje de entrada (V)',5),n('r1','R1 (Ω)',10000),n('r2','R2, a tierra (Ω)',10000)],v=>positive(v.r1,v.r2)&&!Number.isNaN(v.vin)?`Vout = ${eng(v.vin*v.r2/(v.r1+v.r2),'V')}\nCorriente = ${eng(v.vin/(v.r1+v.r2),'A')}`:need,'Sin carga conectada a la salida.');
+tool(E,'Resistencia para LED',[n('vs','Fuente (V)',12),n('vf','Caída del LED (V)',2),n('i','Corriente del LED (mA)',15),n('q','LEDs en serie',1)],v=>{
+  const drop=v.vs-v.vf*v.q;if(!positive(drop,v.i))return 'La fuente debe superar la caída total de los LEDs.';
+  const I=v.i/1000;return `R = ${eng(drop/I,'Ω')}\nPotencia en R = ${eng(drop*I,'W')}\nUsa una resistencia de al menos ${eng(2*drop*I,'W')}`});
+
+// ---------- Circuitos ----------
+const C='Circuitos y señales';
+tool(C,'Circuito RC: constante de tiempo y corte',[n('r','R (Ω)',10000),n('c','C (µF)',100)],v=>{if(!positive(v.r,v.c))return need;const t=v.r*v.c*1e-6;return `τ = ${eng(t,'s')}\nCarga al 99% (5τ) = ${eng(5*t,'s')}\nFrecuencia de corte = ${eng(1/(2*Math.PI*t),'Hz')}`});
+tool(C,'Reactancia y resonancia LC',[n('f','Frecuencia (Hz)',60),n('l','Inductancia (mH)',10),n('c','Capacitancia (µF)',10)],v=>positive(v.f,v.l,v.c)?`XL = ${eng(2*Math.PI*v.f*v.l/1000,'Ω')}\nXC = ${eng(1/(2*Math.PI*v.f*v.c*1e-6),'Ω')}\nResonancia = ${eng(1/(2*Math.PI*Math.sqrt(v.l/1000*v.c*1e-6)),'Hz')}`:need);
+tool(C,'Temporizador 555',[s('mode','Modo',['Astable','Monoestable']),n('r1','R1 (Ω)',1000),n('r2','R2 (Ω, solo astable)',10000),n('c','C (µF)',10)],v=>{
+  if(!positive(v.r1,v.c)||(v.mode==='Astable'&&!positive(v.r2)))return need;const c=v.c*1e-6;
+  if(v.mode==='Monoestable')return `Duración del pulso = ${eng(1.1*v.r1*c,'s')}`;
+  const h=Math.LN2*(v.r1+v.r2)*c,l=Math.LN2*v.r2*c;return `Frecuencia = ${eng(1/(h+l),'Hz')}\nCiclo de trabajo = ${fmt(h/(h+l)*100)} %\nEn alto ${eng(h,'s')} · en bajo ${eng(l,'s')}`});
+tool(C,'Ganancia con amplificador operacional',[s('mode','Configuración',['No inversor','Inversor']),n('rf','Rf (Ω)',10000),n('ri','Rin (Ω)',1000),n('vin','Entrada (V)',0.1)],v=>{if(!positive(v.rf,v.ri))return need;const g=v.mode==='Inversor'?-v.rf/v.ri:1+v.rf/v.ri;return `Ganancia = ${fmt(g)} (${fmt(20*Math.log10(Math.abs(g)))} dB)\nSalida = ${eng(g*v.vin,'V')}`},'La salida real está limitada por la alimentación del amplificador.');
+tool(C,'Puente de Wheatstone',[n('v','Excitación (V)',5),n('r1','R1 (Ω)',350),n('r2','R2 (Ω)',350),n('r3','R3 (Ω)',350),n('rx','Rx (Ω)',351)],v=>positive(v.r1,v.r2,v.r3,v.rx)?`Salida = ${eng(v.v*(v.rx/(v.r3+v.rx)-v.r2/(v.r1+v.r2)),'V')}\nRx en equilibrio = ${eng(v.r3*v.r2/v.r1,'Ω')}`:need,'R1-R2 forman una rama y R3-Rx la otra.');
+tool(C,'Decibelios',[s('kind','Relación de',['Voltaje o corriente','Potencia']),n('in','Entrada',1),n('out','Salida',10)],v=>positive(v.in,v.out)?`${fmt((v.kind==='Potencia'?10:20)*Math.log10(v.out/v.in))} dB`:need);
+tool(C,'Resolución de un ADC',[n('bits','Bits',10),n('ref','Voltaje de referencia (V)',5),n('code','Lectura digital',512)],v=>positive(v.bits,v.ref)?`Pasos: ${fmt(2**v.bits,8)}\nResolución = ${eng(v.ref/2**v.bits,'V')}\nLa lectura equivale a ${eng(v.code*v.ref/2**v.bits,'V')}`:need);
+
+// ---------- Potencia ----------
+const P='Alimentación y potencia';
+tool(P,'Corriente alterna senoidal',[s('from','Valor conocido',['Eficaz (RMS)','Pico','Pico a pico']),n('v','Valor (V)',120)],v=>{if(!positive(v.v))return need;const r=v.from==='Pico'?v.v/Math.SQRT2:v.from==='Pico a pico'?v.v/(2*Math.SQRT2):v.v;return `RMS = ${fmt(r)} V\nPico = ${fmt(r*Math.SQRT2)} V\nPico a pico = ${fmt(2*r*Math.SQRT2)} V`});
+tool(P,'Potencia y corriente (monofásico o trifásico)',[s('ph','Sistema',['Monofásico','Trifásico']),n('v','Voltaje (V)',120),n('i','Corriente (A)',5),n('fp','Factor de potencia',0.9)],v=>{if(!positive(v.v,v.i,v.fp)||v.fp>1)return need;const S=v.v*v.i*(v.ph==='Trifásico'?Math.sqrt(3):1);return `Aparente = ${eng(S,'VA')}\nActiva = ${eng(S*v.fp,'W')}\nReactiva = ${eng(S*Math.sqrt(1-v.fp**2),'var')}`},'En trifásico, usa el voltaje entre líneas.');
+tool(P,'Autonomía de batería / UPS',[n('v','Voltaje de batería (V)',12),n('ah','Capacidad (Ah)',7),n('w','Consumo (W)',40),n('ef','Rendimiento (%)',80)],v=>{if(!positive(v.v,v.ah,v.w,v.ef))return need;const h=v.v*v.ah*v.ef/100/v.w;return `Autonomía aproximada: ${fmt(h,3)} h (${fmt(h*60,3)} min)`},'Estimación. A descargas rápidas o con batería gastada dura menos.');
+tool(P,'Filtro de rectificador (rizado)',[s('wave','Rectificación',['Onda completa','Media onda']),n('i','Corriente de carga (A)',1),n('f','Frecuencia de red (Hz)',60),n('r','Rizado permitido (Vpp)',1)],v=>positive(v.i,v.f,v.r)?`Capacitor mínimo ≈ ${eng(v.i/((v.wave==='Onda completa'?2:1)*v.f*v.r),'F')}`:need);
+tool(P,'Caída de voltaje en cable de cobre',[s('awg','Calibre AWG',['22','20','18','16','14','12','10','8'],'14'),n('len','Longitud de ida (m)',30),n('i','Corriente (A)',10),n('v','Voltaje de la red (V)',120)],v=>{
+  if(!positive(v.len,v.i,v.v))return need;const ohmKm={22:53,20:33.3,18:21,16:13.2,14:8.29,12:5.21,10:3.28,8:2.06}[v.awg];const d=2*v.len/1000*ohmKm*v.i;return `Caída = ${fmt(d,3)} V (${fmt(d/v.v*100,3)} %)`},'Monofásico, cobre a 20 °C. No valida la ampacidad del cable.');
+tool(P,'Transformador ideal',[n('vp','Voltaje primario (V)',120),n('vs','Voltaje secundario (V)',12),n('is','Corriente secundaria (A)',2)],v=>positive(v.vp,v.vs,v.is)?`Relación = ${fmt(v.vp/v.vs)} : 1\nCorriente primaria = ${eng(v.is*v.vs/v.vp,'A')}\nPotencia = ${eng(v.vs*v.is,'VA')}`:need);
+
+// ---------- Sensores ----------
+const S='Sensores e instrumentación';
+tool(S,'Lazo 4-20 mA',[n('lo','Valor a 4 mA',0),n('hi','Valor a 20 mA',100),n('ma','Corriente medida (mA)',12)],v=>[v.lo,v.hi,v.ma].some(Number.isNaN)?need:`Valor = ${fmt(v.lo+(v.ma-4)/16*(v.hi-v.lo))}\nPorcentaje = ${fmt((v.ma-4)/16*100)} %${v.ma<3.8||v.ma>20.5?'\n⚠ Fuera de rango: revisar lazo':''}`);
+tool(S,'Sensor de temperatura PT100 / PT1000',[s('type','Sensor',['PT100','PT1000']),n('r','Resistencia medida (Ω)',138.5)],v=>{const r0=v.type==='PT100'?100:1000,A=3.9083e-3,B=-5.775e-7;const d=A*A-4*B*(1-v.r/r0);return v.r>=r0&&d>=0?`Temperatura = ${fmt((-A+Math.sqrt(d))/(2*B))} °C`:`Ingresa al menos ${r0} Ω (0 °C o más).`},'Curva IEC 60751, de 0 °C en adelante.');
+tool(S,'Termistor NTC (ecuación Beta)',[n('r','Resistencia medida (Ω)',10000),n('r0','Resistencia a 25 °C (Ω)',10000),n('b','Beta',3950)],v=>positive(v.r,v.r0,v.b)?`Temperatura = ${fmt(1/(1/298.15+Math.log(v.r/v.r0)/v.b)-273.15)} °C`:need);
+
+// ---------- Biomédica ----------
+const B='Biomédica: verificación de equipos';
+tool(B,'Error de medición contra simulador o patrón',[n('ref','Valor del patrón',120),{k:'read',label:'Lecturas del equipo (separadas por espacio o ;)',def:'121 119 120',text:true},s('kind','Tolerancia en',['% del valor','Unidades']),n('tol','Tolerancia ±',5)],v=>{
+  const a=list(v.read);if(!a.length||a.some(Number.isNaN)||Number.isNaN(v.ref)||!(v.tol>=0)||(v.kind==='% del valor'&&v.ref===0))return need;
+  const mean=a.reduce((x,y)=>x+y,0)/a.length,lim=v.kind==='Unidades'?v.tol:Math.abs(v.ref)*v.tol/100,worst=Math.max(...a.map(x=>Math.abs(x-v.ref)));
+  return verdict(worst<=lim+1e-9,`Promedio: ${fmt(mean,6)}\nError promedio: ${fmt(mean-v.ref)}${v.ref?` (${fmt((mean-v.ref)/v.ref*100)} %)`:''}\nPeor desviación: ${fmt(worst)} · límite ±${fmt(lim)}`)},'Usa la tolerancia del manual del fabricante.');
+tool(B,'Verificación de bomba de infusión',[n('set','Flujo programado (mL/h)',100),n('vol','Volumen medido (mL)',16.5),n('min','Tiempo (min)',10),n('tol','Tolerancia ± (%)',5)],v=>{if(!positive(v.set,v.vol,v.min,v.tol))return need;const q=v.vol*60/v.min,e=(q-v.set)/v.set*100;return verdict(Math.abs(e)<=v.tol+1e-9,`Flujo real: ${fmt(q)} mL/h\nError: ${fmt(e,3)} %`)},'Si pesas el agua, 1 g ≈ 1 mL. La tolerancia depende del fabricante.');
+tool(B,'Goteo y tiempo de infusión',[n('vol','Volumen (mL)',500),n('h','Tiempo (horas)',8),s('f','Equipo (gotas/mL)',['20','15','10','60'])],v=>positive(v.vol,v.h)?`Flujo = ${fmt(v.vol/v.h)} mL/h\nGoteo = ${fmt(v.vol*Number(v.f)/(v.h*60),3)} gotas/min`:need);
+tool(B,'Seguridad eléctrica (IEC 62353): resistencia de tierra y aislamiento',[n('pe','Tierra de protección medida (Ω)'),n('lpe','Límite máximo (Ω)',0.3),n('iso','Aislamiento medido (MΩ)'),n('liso','Límite mínimo (MΩ)',2)],v=>{
+  const out=[];let ok=true;
+  if(v.pe>=0){const p=v.pe<=v.lpe;ok=ok&&p;out.push(`Tierra: ${p?'cumple':'NO cumple'}`)}
+  if(v.iso>=0){const p=v.iso>=v.liso;ok=ok&&p;out.push(`Aislamiento: ${p?'cumple':'NO cumple'}`)}
+  return out.length?verdict(ok,out.join('\n')):'Escribe al menos una medición.'},'Límites de referencia y editables. Confírmalos en la edición vigente de la norma según clase y tipo de cable.');
+tool(B,'Seguridad eléctrica (IEC 62353): corrientes de fuga',[s('test','Prueba',['Equipo, método directo/diferencial, Clase I (500 µA)','Equipo, método directo/diferencial, Clase II (100 µA)','Equipo, método alternativo, Clase I (1000 µA)','Equipo, método alternativo, Clase II (500 µA)','Parte aplicable BF (5000 µA)','Parte aplicable CF (50 µA)']),n('i','Fuga medida (µA)')],v=>{const l=Number(v.test.match(/\((\d+) µA/)[1]);return v.i>=0?verdict(v.i<=l,`Medido ${fmt(v.i)} µA · límite ${l} µA`):need},'Límites de referencia. Confírmalos en la edición vigente de la norma.');
+tool(B,'Desfibrilador: energía entregada',[n('set','Energía seleccionada (J)',200),n('m','Energía medida (J)',195),n('abs','Tolerancia mínima ± (J)',3),n('pct','Tolerancia ± (%)',15)],v=>{if(!positive(v.set)||!(v.m>=0))return need;const lim=Math.max(v.abs,v.set*v.pct/100);return verdict(Math.abs(v.m-v.set)<=lim,`Error: ${fmt(v.m-v.set)} J (${fmt((v.m-v.set)/v.set*100,3)} %)\nLímite: ±${fmt(lim)} J`)},'Referencia habitual: ±3 J o ±15 %, lo que sea mayor. Confirma en el manual y la norma.');
+tool(B,'Desfibrilador: energía almacenada en el capacitor',[n('c','Capacitancia (µF)',32),n('v','Voltaje (V)',3500)],v=>positive(v.c,v.v)?`E = ${fmt(.5*v.c*1e-6*v.v**2)} J`:need,'⚠ Alto voltaje letal. Descarga el capacitor según el manual antes de intervenir.');
+tool(B,'Electrobisturí: potencia sobre carga de prueba',[n('i','Corriente RF medida (mA)',500),n('r','Carga (Ω)',500),n('set','Potencia programada (W)',120),n('tol','Tolerancia ± (%)',20)],v=>{if(!positive(v.i,v.r,v.set,v.tol))return need;const p=(v.i/1000)**2*v.r,e=(p-v.set)/v.set*100;return verdict(Math.abs(e)<=v.tol,`Potencia: ${fmt(p)} W\nError: ${fmt(e,3)} %`)},'Usa la carga y tolerancia que indique el fabricante.');
+tool(B,'Ventilador: tiempos y volumen minuto',[n('fr','Frecuencia (resp/min)',15),n('ie','Relación I:E = 1 :',2),n('vt','Volumen corriente (mL)',500)],v=>{if(!positive(v.fr,v.ie,v.vt))return need;const T=60/v.fr,ti=T/(1+v.ie);return `Ciclo = ${fmt(T)} s\nTi = ${fmt(ti,3)} s · Te = ${fmt(T-ti,3)} s\nVolumen minuto = ${fmt(v.vt*v.fr/1000)} L/min`});
+tool(B,'Ventilador: distensibilidad y resistencia',[n('vt','Volumen corriente (mL)',500),n('pp','Presión pico (cmH₂O)',25),n('pl','Presión meseta (cmH₂O)',20),n('peep','PEEP (cmH₂O)',5),n('q','Flujo (L/min)',60)],v=>positive(v.vt,v.q)&&v.pl>v.peep&&v.pp>=v.pl?`Distensibilidad estática = ${fmt(v.vt/(v.pl-v.peep),3)} mL/cmH₂O\nResistencia = ${fmt((v.pp-v.pl)/(v.q/60),3)} cmH₂O/L/s`:'Revisa: pico ≥ meseta > PEEP.');
+tool(B,'Duración de cilindro de oxígeno',[s('cyl','Cilindro (factor L/psi)',['E (0,28)','D (0,16)','M (1,56)','G (2,41)','H/K (3,14)']),n('p','Presión actual (psi)',2000),n('res','Reserva (psi)',200),n('q','Flujo (L/min)',5)],v=>{if(!positive(v.p,v.q)||!(v.res>=0)||v.p<=v.res)return need;const f=Number(v.cyl.match(/\((.+)\)/)[1].replace(',','.')),min=(v.p-v.res)*f/v.q;return `Gas disponible: ${fmt((v.p-v.res)*f)} L\nDuración: ${Math.floor(min/60)} h ${Math.floor(min%60)} min`},'Verifica el tamaño real del cilindro.');
+tool(B,'ECG: frecuencia cardíaca y calibración',[s('sp','Velocidad del papel (mm/s)',['25','50']),n('mm','Distancia R-R (mm)',25),n('set','BPM del simulador (opcional)')],v=>{if(!positive(v.mm))return need;const bpm=Number(v.sp)*60/v.mm;return `FC = ${fmt(bpm)} lpm`+(v.set>0?`\nDiferencia con el simulador: ${fmt(bpm-v.set)} lpm`:'')},'Calibración estándar de amplitud: 10 mm = 1 mV.');
+tool(B,'Presión arterial media (PAM)',[n('s','Sistólica (mmHg)',120),n('d','Diastólica (mmHg)',80)],v=>positive(v.s,v.d)&&v.s>=v.d?`PAM ≈ ${fmt(v.d+(v.s-v.d)/3,3)} mmHg`:need,'Aproximación para comparar lecturas de simuladores y monitores.');
+tool(B,'Centrífuga: RPM y fuerza G (RCF)',[s('mode','Calcular',['RCF desde RPM','RPM desde RCF']),n('r','Radio del rotor (cm)',10),n('x','RPM o RCF',3000)],v=>positive(v.r,v.x)?(v.mode==='RCF desde RPM'?`RCF = ${fmt(1.118e-5*v.r*v.x**2)} × g`:`RPM = ${fmt(Math.sqrt(v.x/(1.118e-5*v.r)))}`):need);
+tool(B,'Autoclave: letalidad F0',[n('t','Temperatura de exposición (°C)',121.1),n('m','Tiempo de exposición (min)',15)],v=>positive(v.t,v.m)?`F0 ≈ ${fmt(v.m*10**((v.t-121.1)/10))} min`:need,'Vapor saturado, temperatura constante, z = 10 °C. No sustituye los indicadores biológicos.');
+
+// ---------- Gestión y conversiones ----------
+const G='Mantenimiento y conversiones';
+tool(G,'Disponibilidad, MTBF y MTTR',[n('h','Horas del período',720),n('stop','Horas fuera de servicio',24),n('f','Número de fallas',2)],v=>positive(v.h,v.f)&&v.stop>=0&&v.stop<=v.h?`MTBF = ${fmt((v.h-v.stop)/v.f)} h\nMTTR = ${fmt(v.stop/v.f)} h\nDisponibilidad = ${fmt((v.h-v.stop)/v.h*100)} %`:need);
+const conv=(name,units,def)=>tool(G,name,[n('x','Valor',def),s('u','Unidad de origen',Object.keys(units))],v=>Number.isNaN(v.x)?need:Object.entries(units).filter(([k])=>k!==v.u).map(([k,f])=>`${fmt(v.x*units[v.u]/f,6)} ${k}`).join('\n'));
+conv('Convertir presión',{mmHg:133.322,'cmH₂O':98.0665,kPa:1000,psi:6894.757,bar:100000,inHg:3386.389},100);
+conv('Convertir flujo',{'L/min':1,'mL/min':.001,'mL/h':1/60000,'m³/h':1000/60},1);
+tool(G,'Convertir temperatura',[n('x','Valor',37),s('u','Unidad de origen',['°C','°F','K'])],v=>{if(Number.isNaN(v.x))return need;const c=v.u==='°F'?(v.x-32)*5/9:v.u==='K'?v.x-273.15:v.x;return `${fmt(c,6)} °C\n${fmt(c*9/5+32,6)} °F\n${fmt(c+273.15,6)} K`});
+
+// ---------- Interfaz ----------
+const host=document.getElementById('list');
+let group='';
+TOOLS.forEach((t,i)=>{
+  if(t.cat!==group){group=t.cat;const h=document.createElement('h2');h.textContent=group;h.dataset.cat=group;host.appendChild(h)}
+  const d=document.createElement('details');d.dataset.i=i;d.dataset.cat=t.cat;
+  d.innerHTML=`<summary>${t.name}</summary><div class="body">${t.inputs.map(x=>`<label for="t${i}_${x.k}">${x.label}</label>`+(x.options
+    ?`<select id="t${i}_${x.k}">${x.options.map(o=>`<option${o===x.def?' selected':''}>${o}</option>`).join('')}</select>`
+    :`<input id="t${i}_${x.k}" value="${x.def}"${x.text?'':' inputmode="decimal"'} autocomplete="off">`)).join('')}<div class="out" aria-live="polite"></div>${t.note?`<div class="note">${t.note}</div>`:''}</div>`;
+  host.appendChild(d);
+  const run=()=>{
+    const v={};
+    t.inputs.forEach(x=>{const raw=d.querySelector(`#t${i}_${x.k}`).value;v[x.k]=x.options||x.text?raw:(raw.trim()===''?NaN:Number(raw.trim().replace(',','.')))});
+    let r;try{r=t.calc(v)}catch(e){r=need}
+    const out=d.querySelector('.out');out.textContent=r.text??r;out.className='out'+(r.ok===undefined?'':r.ok?' ok':' bad');
+  };
+  d.addEventListener('input',run);d.addEventListener('change',run);run();
+});
+const plain=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+document.getElementById('q').addEventListener('input',e=>{
+  const q=plain(e.target.value.trim());
+  host.querySelectorAll('details').forEach(d=>{d.hidden=!plain(d.dataset.cat+' '+TOOLS[d.dataset.i].name).includes(q)});
+  host.querySelectorAll('h2').forEach(h=>{h.hidden=![...host.querySelectorAll('details')].some(d=>!d.hidden&&d.dataset.cat===h.dataset.cat)});
+});
+</script>
+</body>
+</html>

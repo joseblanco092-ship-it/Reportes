@@ -236,6 +236,11 @@
     html { scroll-padding-bottom:90px; }
     #installApp { display:block; margin:0 auto 14px; }
     #installApp[hidden] { display:none; }
+    #toolsPanel { position:fixed; inset:0; z-index:900; display:flex; flex-direction:column; background:var(--bg-card); }
+    #toolsPanel[hidden] { display:none; }
+    .tools-nav { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; background:#0a1f4d; color:#fff; font-size:13px; }
+    .tools-nav .theme-toggle { color:#fff; border-color:rgba(255,255,255,.65); background:rgba(255,255,255,.14); font-size:14px; }
+    #toolsFrame { flex:1; width:100%; border:0; }
   </style>
 </head>
 <body>
@@ -255,6 +260,7 @@
           <button type="button" role="menuitem" id="openWeekly">Informe semanal<span class="dot" id="weeklyDot" hidden></span></button>
           <button type="button" role="menuitem" id="openHistory">Historial</button>
           <button type="button" role="menuitem" id="openInventory">Inventario</button>
+          <button type="button" role="menuitem" id="openTools">Herramientas</button>
         </div>
       </div>
       <button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button>
@@ -429,6 +435,11 @@
       <strong>Inventario electromédico CHET</strong>
     </div>
     <iframe id="inventoryFrame" title="Módulo de Inventario Electromédico CHET" src="inventario.html"></iframe>
+  </section>
+
+  <section id="toolsPanel" aria-label="Herramientas de ingeniería" hidden>
+    <div class="tools-nav"><button type="button" id="backFromTools" class="theme-toggle">← Reportes</button><strong>Herramientas de ingeniería</strong></div>
+    <iframe id="toolsFrame" title="Calculadoras de electrónica y biomédica"></iframe>
   </section>
 
   <div id="toast" role="status" aria-live="polite"></div>
@@ -1997,6 +2008,18 @@ Estatus del equipo: ${estatus}`;
   </script>
 
   <script>
+    // Herramientas: se cargan al abrirlas; el formulario de reporte no se pierde.
+    (() => {
+      const panel = document.getElementById('toolsPanel'), frame = document.getElementById('toolsFrame');
+      const show = open => { panel.hidden = !open; document.body.style.overflow = open ? 'hidden' : ''; };
+      document.getElementById('openTools').addEventListener('click', () => {
+        if (!frame.getAttribute('src')) frame.src = 'herramientas.html';
+        else frame.contentDocument.documentElement.dataset.theme = document.documentElement.getAttribute('data-theme');
+        show(true);
+      });
+      document.getElementById('backFromTools').addEventListener('click', () => show(false));
+    })();
+
     // Menú desplegable (tres rayitas): agrupa Informe semanal, Historial e Inventario.
     (() => {
       const btn = document.getElementById('menuToggle');
