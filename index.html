@@ -229,6 +229,14 @@
     }
   </style>
 
+  <style id="ajustes-esteticos">
+    .menu-btn, #themeToggle { height:38px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
+    #inventoryPanel .inventory-nav #backToReports { color:#fff; border-color:rgba(255,255,255,.65); background:rgba(255,255,255,.14); font-size:14px; }
+    #btnGenerar { position:sticky; bottom:max(10px, env(safe-area-inset-bottom)); z-index:20; box-shadow:0 0 0 8px var(--bg-card), 0 -6px 18px 8px rgba(0,0,0,.14); }
+    html { scroll-padding-bottom:90px; }
+    #installApp { display:block; margin:0 auto 14px; }
+    #installApp[hidden] { display:none; }
+  </style>
 </head>
 <body>
   <!-- Splash screen -->
@@ -255,6 +263,7 @@
       <h1>Generador de Reportes Técnicos</h1>
       <p>Mantenimiento de equipos médicos</p>
     </header>
+    <button type="button" class="theme-toggle" id="installApp" hidden>📲 Instalar app</button>
 
     <div class="card">
       <form id="reportForm" autocomplete="off" novalidate>
@@ -267,14 +276,14 @@
 
         <div class="form-group">
           <label for="servicio">1. Servicio: <span class="req">*</span></label>
-          <input type="text" id="servicio" list="report-service-suggestions" placeholder="Ej. UCI Adultos, Quirófano 2, Imagenología"><datalist id="report-service-suggestions"></datalist>
+          <input type="text" id="servicio" list="report-service-suggestions" placeholder="Ej. UCI Adultos"><datalist id="report-service-suggestions"></datalist>
         </div>
 
         <div class="section-title">Identificación del equipo</div>
 
         <div class="form-group">
           <label for="equipo">2. Equipo: <span class="req">*</span></label>
-          <input type="text" id="equipo" list="report-equipment-suggestions" placeholder="Ej. Monitor de Signos Vitales, Ventilador Mecánico"><datalist id="report-equipment-suggestions"></datalist>
+          <input type="text" id="equipo" list="report-equipment-suggestions" placeholder="Ej. Monitor multiparámetro"><datalist id="report-equipment-suggestions"></datalist>
         </div>
 
         <div class="row">
@@ -312,8 +321,9 @@
         </div>
 
         <div class="form-group">
-          <label for="estatus">9. Estatus del equipo:</label>
+          <label for="estatus">9. Estatus del equipo: <span style="color:#dc2626">*</span></label>
           <select id="estatus">
+            <option value="" disabled selected>Selecciona…</option>
             <option value="Operativo">Operativo</option>
             <option value="Operativo con observaciones">Operativo con observaciones</option>
             <option value="Fuera de servicio">Fuera de servicio</option>
@@ -339,7 +349,7 @@
           </div>
           <!-- capture="environment" abre directamente la cámara trasera en el teléfono -->
           <input type="file" id="cameraInput" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" capture="environment">
-          <input type="file" id="photoInput" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple>
+          <input type="file" id="photoInput" accept="image/*" multiple>
           <div class="photo-grid" id="photoGrid"></div>
           <div id="camOverlay" style="display:none">
             <video id="camVideo" autoplay playsinline muted></video>
@@ -405,7 +415,7 @@
     <div class="history-toolbar">
       <button type="button" class="btn btn-primary" id="weeklyDownload">Descargar Word (.docx)</button>
       <button type="button" class="btn btn-outline" id="galleryPick">＋ Agregar fotografías a la reseña</button>
-      <input type="file" id="galleryInput" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none">
+      <input type="file" id="galleryInput" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none">
       <div class="history-status" id="galleryStatus">Las fotografías se guardan sin descripción; la fecha de carga se registra automáticamente.</div>
       <button type="button" class="btn btn-outline" id="weeklyPhotoDownload">Descargar reseña fotográfica (.docx)</button>
       <button type="button" class="btn btn-copy" id="weeklyCopy">Copiar texto</button>
@@ -415,7 +425,7 @@
 
   <section id="inventoryPanel" aria-label="Inventario electromédico" hidden>
     <div class="inventory-nav">
-      <button type="button" id="backToReports" class="theme-toggle">← Volver a Reportes Real</button>
+      <button type="button" id="backToReports" class="theme-toggle">← Reportes</button>
       <strong>Inventario electromédico CHET</strong>
     </div>
     <iframe id="inventoryFrame" title="Módulo de Inventario Electromédico CHET" src="inventario.html"></iframe>
@@ -478,7 +488,7 @@
       const map = { equipo: 'Equipo', marca: 'Marca', modelo: 'Modelo' };
       const fieldName = map[field];
       const match = fieldName ? rows.map(r => String(r[fieldName] || '').trim()).find(item => item && reportNorm(item) === reportNorm(clean)) : '';
-      return match || reportSentenceCase(clean);
+      return match || (field === 'equipo' ? reportSentenceCase(clean) : clean.replace(/\s+/g, ' '));
     }
     function normalizeReportIdentityFields() {
       ['servicio', 'equipo', 'marca', 'modelo'].forEach(id => {
@@ -644,9 +654,11 @@
       photoQueue = photoQueue.then(async () => {
         for (const f of files) {
           if (photos.length >= 20) { showToast('Cada reporte admite un máximo de 20 fotografías.'); break; }
-          const small = await compressImage(f);
-          const named = new File([small], uniqueName(small), { type: small.type || 'image/jpeg', lastModified: Date.now() });
-          photos.push({ file: named, url: URL.createObjectURL(named) });
+          try {
+            const small = await compressImage(f);
+            const named = new File([small], uniqueName(small), { type: small.type || 'image/jpeg', lastModified: Date.now() });
+            photos.push({ file: named, url: URL.createObjectURL(named) });
+          } catch (error) { showToast('No se pudo procesar una fotografía'); }
         }
         renderPhotoGrid();
       }).catch(() => showToast('No se pudo procesar una fotografía'));
@@ -894,6 +906,7 @@ Estatus del equipo: ${estatus}`;
     let currentReportId = null;
     let historyRecords = loadReportHistory();
     let historySyncRunning = false;
+    let historySyncAgain = false;
     const HISTORY_DB_NAME = 'chet_reportes_historial';
     const HISTORY_DB_STORE = 'reportes';
     let historyDb = null;
@@ -1020,7 +1033,7 @@ Estatus del equipo: ${estatus}`;
         else if(conflict)setReportInventoryStatus('⚠ Los identificadores coinciden con registros diferentes. Se requiere revisión; no se creará otro equipo automáticamente.','error');
         else if(possible)setReportInventoryStatus('Posible equipo ya registrado por coincidencia de equipo, marca, modelo y servicio. No se creará automáticamente para evitar duplicados.','missing');
         else setReportInventoryStatus('Equipo no registrado en el inventario. Al guardar el reporte se agregará automáticamente.','missing');
-      }catch(e){setReportInventoryStatus('No se pudo consultar el inventario central: '+e.message,'error')}
+      }catch(e){setReportInventoryStatus('No se pudo consultar el inventario central: '+friendlyError(e),'error')}
       finally{reportInventoryCheckBusy=false}
     }
     function scheduleReportInventoryCheck(force=false){clearTimeout(reportInventoryCheckTimer);reportInventoryCheckTimer=setTimeout(checkReportEquipmentInInventory,force?0:650)}
@@ -1077,7 +1090,7 @@ Estatus del equipo: ${estatus}`;
       syncReportHistory();
       try { await registerReportEquipmentInInventory(data); }
       catch (inventoryError) {
-        setReportInventoryStatus('El reporte se guardó, pero no se pudo sincronizar el equipo con el inventario: '+inventoryError.message,'error');
+        setReportInventoryStatus('El reporte se guardó, pero no se pudo sincronizar el equipo con el inventario: '+friendlyError(inventoryError),'error');
       }
     }
 
@@ -1194,6 +1207,7 @@ Estatus del equipo: ${estatus}`;
 
     async function syncPendingReportPhotos() {
       for (const record of historyRecords.filter(r => Array.isArray(r.photoBlobs) && r.photoBlobs.length)) {
+        try {
         const refs = Array.isArray(record.imageRefs) ? record.imageRefs.slice() : [];
         for (let i=0; i<record.photoBlobs.length; i++) {
           if (!refs[i] || !refs[i].path) refs[i] = await uploadHistoryPhoto(record.id, i, record.photoBlobs[i]);
@@ -1201,18 +1215,21 @@ Estatus del equipo: ${estatus}`;
         record.imageRefs = refs;
         record.photoBlobs = [];
         await saveReportHistory();
+        } catch (error) { console.warn('Fotos pendientes del reporte', record.id, error); }
       }
     }
 
     async function syncReportHistory() {
-      if (historySyncRunning || !navigator.onLine) return;
+      if (historySyncRunning) { historySyncAgain = true; return; }
+      if (!navigator.onLine) return;
       historySyncRunning = true;
       const status = $('historySyncStatus');
       if (status) status.textContent = 'Sincronizando historial…';
       try {
         await historyStorageReady;
         await syncPendingReportPhotos();
-        const pending = historyRecords.filter(r => r.syncStatus !== 'synced');
+        // Los reportes con fotos aún sin subir esperan; los demás se envían.
+        const pending = historyRecords.filter(r => r.syncStatus !== 'synced' && !r.photoBlobs?.length);
         // Agrupa por día y envía lotes de 10: reduce tamaño y subsolicitudes del Worker.
         const pendingByDay=new Map();
         pending.forEach(r=>{const day=r.dateKey||r.data?.fechaReporte||'sin-fecha';if(!pendingByDay.has(day))pendingByDay.set(day,[]);pendingByDay.get(day).push(r)});
@@ -1257,9 +1274,10 @@ Estatus del equipo: ${estatus}`;
         if (status) status.textContent = `Historial sincronizado. ${historyRecords.length} reportes disponibles en este teléfono.`;
         renderReportHistory();
       } catch (error) {
-        if (status) status.textContent = `No se pudo sincronizar: ${String(error.message || 'error de conexión').slice(0,180)}. Los reportes pendientes siguen guardados en este teléfono y se reintentarán automáticamente.`;
+        if (status) status.textContent = `No se pudo sincronizar: ${friendlyError(error).slice(0,180)}. Los reportes pendientes siguen guardados en este teléfono y se reintentarán automáticamente.`;
       } finally {
         historySyncRunning = false;
+        if (historySyncAgain) { historySyncAgain = false; syncReportHistory(); }
       }
     }
 
@@ -1712,7 +1730,7 @@ Estatus del equipo: ${estatus}`;
 
     function validate() {
       let ok = true;
-      ['servicio', 'equipo'].forEach(id => {
+      ['servicio', 'equipo', 'estatus'].forEach(id => {
         if (!val(id)) { $(id).classList.add('invalid'); ok = false; }
       });
       if (!ok) {
@@ -1919,6 +1937,17 @@ Estatus del equipo: ${estatus}`;
       else window.addEventListener('load', hideSplash);
       setTimeout(hideSplash, 5000);                          // tope de seguridad
     })();
+
+    let installPrompt = null;
+    window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; $('installApp').hidden = false; });
+    window.addEventListener('appinstalled', () => { $('installApp').hidden = true; });
+    $('installApp').addEventListener('click', async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null; $('installApp').hidden = true;
+    });
+    const friendlyError = error => (error && error.name === 'TypeError') ? 'sin conexión con el servidor' : String((error && error.message) || 'error de conexión');
 
     // ---------- Instalación / uso sin internet (PWA) ----------
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -6,6 +6,14 @@
 <link rel="icon" href="inventario-icon-192.png">
 <title>Inventario Electromédico CHET</title><link rel="stylesheet" href="inventario-styles.css">
 <style>.sync-status{margin-top:7px;font-size:.78rem;color:var(--secondary);font-weight:600}</style>
+<style>
+:root{--navy:#0a365c;--navy2:#0f4c81;--blue:#0f4c81}
+.embebido .topbar{display:none}
+.more{margin:10px 0}.more summary{cursor:pointer;padding:12px;border:1px solid var(--line);border-radius:10px;font-weight:700;color:var(--blue);text-align:center}
+.more .section-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}.more .section-actions .btn{width:100%;justify-content:center}
+.btn{border-radius:8px}
+</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add('embebido')</script>
 </head>
 <body>
 <div class="app-shell">
@@ -24,12 +32,13 @@
       <article class="stat-card"><span class="stat-icon">◷</span><div><small>Por revisar</small><strong id="reviewCount">—</strong></div></article>
     </section>
     <section class="workspace">
-      <div class="section-head"><div><h2>Buscar equipos</h2><p class="muted">Busca por serial, modelo, bien nacional, marca, servicio o cualquier dato.</p></div><div class="section-actions"><input id="importFile" type="file" accept=".xlsx,.docx,.csv,.txt,.pdf" hidden><button id="importBtn" class="btn btn-primary"><span aria-hidden="true">＋</span> Importar documentos</button><button id="dedupeBtn" class="btn btn-outline">Eliminar duplicados</button><button id="manageServicesBtn" class="btn btn-outline">Administrar servicios</button><button id="exportBtn" class="btn btn-outline">⇩ Exportar inventario</button><button id="historyBtn" class="btn btn-outline">◷ Historial de registros</button></div></div>
+      <div class="section-head"><div><h2>Buscar equipos</h2><p class="muted">Busca por serial, modelo, bien nacional, marca, servicio o cualquier dato.</p></div></div>
       <div class="filters">
         <label class="searchbox"><span>⌕</span><input id="searchInput" type="search" placeholder="Escribe cualquier dato del equipo…" autocomplete="off"></label>
         <select id="serviceFilter" aria-label="Filtrar por servicio"><option value="">Todos los servicios</option></select>
         <select id="statusFilter" aria-label="Filtrar por estatus"><option value="">Todos los estatus</option></select>
       </div>
+      <details class="more"><summary>Más opciones</summary><div class="section-actions"><input id="importFile" type="file" accept=".xlsx,.docx,.csv,.txt,.pdf" hidden><button id="importBtn" class="btn btn-primary"><span aria-hidden="true">＋</span> Importar documentos</button><button id="dedupeBtn" class="btn btn-outline">Eliminar duplicados</button><button id="manageServicesBtn" class="btn btn-outline">Administrar servicios</button><button id="exportBtn" class="btn btn-outline">⇩ Exportar inventario</button><button id="historyBtn" class="btn btn-outline">◷ Historial de registros</button></div></details>
       <div class="result-meta"><span id="resultCount">Cargando inventario…</span><button id="clearFilters" class="text-btn">Limpiar filtros</button></div>
       <div id="results" class="results" aria-live="polite"></div>
     </section>

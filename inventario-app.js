@@ -27,7 +27,7 @@ function sentenceCaseText(raw){
 }
 function normalizeEquipmentText(record){
  let changed=false;
- const fields=['Equipo','Marca','Modelo'];
+ const fields=['Equipo'];
  for(const field of fields){
   const old=String(record[field]??'');
   const next=sentenceCaseText(old);
@@ -38,7 +38,7 @@ function normalizeEquipmentText(record){
  if(changed)record._syncUpdatedAt=Math.max(Date.now(),Number(record._syncUpdatedAt||0)+1);
  return changed;
 }
-function canonicalStatus(raw){const n=norm(raw);if(!n)return '';if(n==='sin informacion'||n==='sin info'||n==='sin estatus'||n==='no informado'||n==='no hay informacion'||n==='sin datos')return 'SIN INFORMACIÓN';if(n.includes('desincorpor')||n==='baja definitiva'||n==='dado de baja')return 'DESINCORPORADO';if(n.includes('inoper')||n.includes('fuera de servicio')||n.includes('pendiente por repuesto')||n.includes('pendiente por evaluacion')||n==='no operativo'||n.includes('falla')||n.includes('danado')||n.includes('no pasa calibracion')||n.includes('requiere actualizacion')||n.includes('falta de circuito'))return 'INOPERATIVO';if(n==='operativo'||n==='operativa'||n.includes('operativo con observaciones')||n==='funcionando'||n==='en funcionamiento')return 'OPERATIVO';return ''}
+function canonicalStatus(raw){let n=norm(raw);if(!n)return '';if(n==='sin fallas'||n==='bueno'||n==='buen estado')return 'OPERATIVO';n=n.replace(/\b(sin|no presenta) (fallas?|observaciones)\b/g,'').trim();if(n==='sin informacion'||n==='sin info'||n==='sin estatus'||n==='no informado'||n==='no hay informacion'||n==='sin datos')return 'SIN INFORMACIÓN';if(n.includes('desincorpor')||n==='baja definitiva'||n==='dado de baja')return 'DESINCORPORADO';if(n.includes('inoper')||n.includes('fuera de servicio')||n.includes('pendiente por repuesto')||n.includes('pendiente por evaluacion')||n==='no operativo'||n.includes('falla')||n.includes('danado')||n.includes('no pasa calibracion')||n.includes('requiere actualizacion')||n.includes('falta de circuito'))return 'INOPERATIVO';if(n==='operativo'||n==='operativa'||n.includes('operativo con observaciones')||n==='funcionando'||n==='en funcionamiento')return 'OPERATIVO';return ''}
 function normalizeStatuses(){records.forEach(r=>{r.Estatus=canonicalStatus(r.Estatus)})}
 const uid=()=>`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`;
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2800)}
@@ -79,7 +79,7 @@ function normalizeAllServices(){
  serviceCatalog=[...new Set(all)].sort((a,b)=>a.localeCompare(b,'es'));
  if(JSON.stringify(serviceCatalog)!==before){catalogUpdatedAt=Date.now();if(syncBusy)syncAgain=true}
 }
-function persist(){normalizeStatuses();localStorage.setItem(DATA_KEY,JSON.stringify(records));localStorage.setItem(DELETED_KEY,JSON.stringify(deletedRecords));localStorage.setItem('inventario_chet_services_v1',JSON.stringify(serviceCatalog));render();if(syncReady)syncInventory()}
+function persist(){normalizeStatuses();localStorage.setItem(DATA_KEY,JSON.stringify(records));localStorage.setItem(DELETED_KEY,JSON.stringify(deletedRecords));localStorage.setItem('inventario_chet_services_v1',JSON.stringify(serviceCatalog));render();if(syncReady||syncBusy)syncInventory()}
 function recordKey(r){const serial=usableIdentifier(r.Serial),asset=usableIdentifier(r['N.º de bien / nacional']);if(serial)return 'serial:'+serial;if(asset)return 'bien:'+asset;return 'id:'+(r._id||'')}
 function touchRecord(r){r._syncUpdatedAt=Date.now();return r}
 function catalogRow(){return {_id:CATALOG_ID,_metaType:'serviceCatalog',servicios:serviceCatalog,_syncUpdatedAt:catalogUpdatedAt}}
@@ -124,6 +124,13 @@ function stableLegacyId(r){
  }
  return 'legacy-'+(h1>>>0).toString(36)+'-'+(h2>>>0).toString(36);
 }
+// Fusion automatica: nunca entre marcas distintas ni entre registros que el usuario decidio conservar.
+function canAutoMerge(a,b){
+ if((a._distinctFrom||[]).includes(b._id)||(b._distinctFrom||[]).includes(a._id))return false;
+ const ma=norm(a.Marca),mb=norm(b.Marca);
+ if(ma&&mb&&ma!==mb)return false;
+ return sameEquipment(a,b);
+}
 function mergeRecordFields(target,source){
  let changed=false;
  for(const h of HEADERS){
@@ -150,7 +157,8 @@ function mergeInventories(localRows,remoteRows){
   if(!r._deleted){
    const preferred=Number(r._syncUpdatedAt||0)>Number(old._syncUpdatedAt||0)?r:old;
    const other=preferred===r?old:r;
-   mergeRecordFields(preferred,other);map.set(r._id,preferred);
+   if(Number(r._syncUpdatedAt||0)===Number(old._syncUpdatedAt||0))mergeRecordFields(preferred,other);
+   map.set(r._id,preferred);
   }else if(Number(r._syncUpdatedAt||0)>Number(old._syncUpdatedAt||0))map.set(r._id,r);
  }
  let rows=[...map.values()];
@@ -161,11 +169,11 @@ function mergeInventories(localRows,remoteRows){
  // Las bajas previas bloquean la reaparición de copias antiguas con otro ID.
  // Solo eliminaciones explícitas del usuario bloquean la reaparición por identidad.
  // Tombstones históricos de limpieza automática no son prueba de que el equipo se borró.
- active=active.filter(r=>!tombstones.some(t=>t._deletedReason==='user-delete'&&sameEquipment(t,r)&&t._id!==r._id&&t._duplicateOfId!==r._id));
+ active=active.filter(r=>!tombstones.some(t=>t._deletedReason==='user-delete'&&!(Number(r._createdAt||0)>Number(t._syncUpdatedAt||0))&&sameEquipment(t,r)&&t._id!==r._id&&t._duplicateOfId!==r._id));
  // Dedupe por identidad física, no por ID local. Se conserva preferentemente la fila central.
  const kept=[],generatedTombstones=[];
  for(const row of active){
-  const existing=kept.find(k=>sameEquipment(k,row));
+  const existing=kept.find(k=>canAutoMerge(k,row));
   if(!existing){kept.push({...row});continue}
   mergeRecordFields(existing,row);
   if(row._id!==existing._id){
@@ -248,6 +256,13 @@ function applySyncedRows(rows){
  normalizeAllServices();normalizeStatuses();
  localStorage.setItem(DATA_KEY,JSON.stringify(records));localStorage.setItem(DELETED_KEY,JSON.stringify(deletedRecords));localStorage.setItem(HISTORY_KEY,JSON.stringify(registrationHistory));localStorage.setItem('inventario_chet_services_v1',JSON.stringify(serviceCatalog));
 }
+const rowStamp=r=>r._id+'|'+(r._syncUpdatedAt||0)+'|'+(r._deleted?1:0);
+// Aplica el resultado sin pisar lo que se edito mientras se sincronizaba.
+function applyKeepingEdits(rows,before){
+ const edited=syncRows().filter(r=>!before.has(rowStamp(r)));
+ if(!edited.length){applySyncedRows(rows);return}
+ syncAgain=true;applySyncedRows(mergeInventories(edited,rows));
+}
 async function syncInventory(){
  if(!navigator.onLine){setSyncStatus('Sin conexión · cambios guardados en este teléfono');return}
  if(syncBusy){syncAgain=true;return}
@@ -255,6 +270,7 @@ async function syncInventory(){
  try{
   let completed=false;
   for(let attempt=0;attempt<5&&!completed;attempt++){
+   const before0=new Set(syncRows().map(rowStamp));
    const response=await fetch(SYNC_URL,{method:'GET',cache:'no-store'}),remote=await response.json();
    if(!response.ok||!remote.ok)throw new Error(remote.error||'No se pudo leer el inventario central');
    inventorySha=remote.sha;
@@ -295,23 +311,23 @@ async function syncInventory(){
     if(migrated.pendingReview&&migrated.pendingReview.length){
      localStorage.setItem(LEGACY_REVIEW_KEY,JSON.stringify({records:migrated.pendingReview,needsReview:true,savedAt:Date.now()}));
     }
-    applySyncedRows(mergedRemote);render();completed=true;
+    applyKeepingEdits(mergedRemote,before0);render();completed=true;
    }else if(!hasCentralData){
     // Si el repositorio está vacío, esta instalación aporta su inventario completo.
     mergedRemote=mergeInventories(syncRows(),remoteRows);
     const before=JSON.stringify(remoteRows),outgoing=JSON.stringify(mergedRemote);
     if(outgoing!==before){const put=await fetch(SYNC_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha:inventorySha,equipos:mergedRemote})});const saved=await put.json();if(put.status===409){inventorySha=null;continue}if(!put.ok||!saved.ok)throw new Error(saved.error||'No se pudo guardar el inventario central');inventorySha=saved.sha;}
-    localStorage.setItem(SYNC_META_KEY,'automatic-local-migration-v5');applySyncedRows(mergedRemote);render();completed=true;
+    localStorage.setItem(SYNC_META_KEY,'automatic-local-migration-v5');applyKeepingEdits(mergedRemote,before0);render();completed=true;
    }else{
     mergedRemote=mergeInventories(syncRows(),remoteRows);
     const before=JSON.stringify(remoteRows),outgoing=JSON.stringify(mergedRemote);
     if(outgoing!==before){const put=await fetch(SYNC_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha:inventorySha,equipos:mergedRemote})});const saved=await put.json();if(put.status===409){inventorySha=null;continue}if(!put.ok||!saved.ok)throw new Error(saved.error||'No se pudo guardar el inventario central');inventorySha=saved.sha;}
-    applySyncedRows(mergedRemote);render();completed=true;
+    applyKeepingEdits(mergedRemote,before0);render();completed=true;
    }
   }
   if(!completed)throw new Error('El inventario cambió varias veces. Vuelve a sincronizar.');
   syncReady=true;lastSyncMessage='Sincronizado con GitHub';setSyncStatus(lastSyncMessage);
- }catch(err){console.error('Sincronización:',err);setSyncStatus('Sin sincronizar · '+(err.message||'error de conexión'));}
+ }catch(err){console.error('Sincronización:',err);setSyncStatus(err.name==='TypeError'?'Sin conexión · guardado en este teléfono':'Sin sincronizar · '+(err.message||'error de conexión'));}
  finally{syncBusy=false;if(syncAgain){syncAgain=false;syncInventory()}}
 }
 function setSyncStatus(message){lastSyncMessage=message;const el=$('syncStatus');if(el)el.textContent=message}
@@ -362,13 +378,13 @@ function updateSmartSuggestions(){
  if(modelList)modelList.innerHTML=suggestionOptions(modelValues);
 }
 function openForm(id=null){selectedId=id;const r=id?records.find(x=>x._id===id):{};$('formTitle').textContent=id?'Editar equipo':'Agregar equipo';$('formFields').innerHTML=EDITABLE.map((h,i)=>{const full=(i===0||i===7)?' full':'';const val=String(r?.[h]??'');let field;if(h==='Servicio'){field=`<select id="f${i}" name="${esc(h)}" required><option value="">Selecciona un servicio</option>${services().map(s=>`<option value="${esc(s)}" ${val===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`}else if(h==='Estatus'){const status=canonicalStatus(val);field=`<select id="f${i}" name="${esc(h)}" required><option value="">Selecciona un estatus</option>${VALID_STATUSES.map(x=>`<option value="${x}" ${status===x?'selected':''}>${x}</option>`).join('')}</select>`}else if(h==='Empresa / observaciones'){field=`<textarea id="f${i}" name="${esc(h)}">${esc(val)}</textarea>`}else{const smart=i===1?' list="suggest-equipment"':i===2?' list="suggest-brand"':i===3?' list="suggest-model"':'';field=`<input id="f${i}" name="${esc(h)}" value="${esc(val)}" ${i===1?'required':''}${smart} ${h==='Serial'?'autocomplete="off"':''}>${i===1?'<datalist id="suggest-equipment"></datalist>':i===2?'<datalist id="suggest-brand"></datalist>':i===3?'<datalist id="suggest-model"></datalist>':''}`}return `<div class="field${full}"><label for="f${i}">${esc(h)}${i===1?' *':''}</label>${field}</div>`}).join('');updateSmartSuggestions();$('duplicateWarning').classList.add('hidden');$('formModal').classList.remove('hidden')}
-function getFormData(){const o={};EDITABLE.forEach((h,i)=>o[h]=$(`f${i}`).value.trim());o.Servicio=canonicalService(o.Servicio);['Equipo','Marca','Modelo'].forEach(h=>o[h]=sentenceCaseText(o[h]));o.Estatus=canonicalStatus(o.Estatus);return o}
+function getFormData(){const o={};EDITABLE.forEach((h,i)=>o[h]=$(`f${i}`).value.trim());o.Servicio=canonicalService(o.Servicio);o.Equipo=sentenceCaseText(o.Equipo);['Marca','Modelo'].forEach(h=>o[h]=o[h].replace(/\s+/g,' '));o.Estatus=canonicalStatus(o.Estatus);return o}
 function identityConflict(a,b){const as=usableIdentifier(a&&a.Serial),bs=usableIdentifier(b&&b.Serial),aa=usableIdentifier(a&&a['N.º de bien / nacional']),ba=usableIdentifier(b&&b['N.º de bien / nacional']);return Boolean((as&&bs&&as===bs&&aa&&ba&&aa!==ba)||(aa&&ba&&aa===ba&&as&&bs&&as!==bs))}
 function duplicateMatches(data,exceptId){return records.filter(r=>r._id!==exceptId&&(sameEquipment(r,data)||identityConflict(r,data)))}
 $('formFields').addEventListener('input',e=>{if(['f1','f2','f3'].includes(e.target.id))updateSmartSuggestions()});
 $('formFields').addEventListener('change',e=>{if(['f1','f2','f3'].includes(e.target.id))updateSmartSuggestions()});
 $('equipmentForm').addEventListener('submit',e=>{e.preventDefault();const data=getFormData();const dup=duplicateMatches(data,selectedId);if(dup.length){const details=dup.slice(0,4).map(r=>`${r.Equipo||'Equipo'} (Serial ${r.Serial||'—'}, bien ${r['N.º de bien / nacional']||'—'})`).join('; ');const proceed=confirm(`Atención: coincide el serial o el bien nacional con otro registro:\n${details}\n\n¿Deseas guardar de todas formas?`);if(!proceed)return}
- if(selectedId){const i=records.findIndex(r=>r._id===selectedId);records[i]=touchRecord({...records[i],...data});toast('Equipo actualizado correctamente')}else{records.unshift(touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,''])),...data,'Hoja de origen':'Registro en aplicación','Fila de origen':'','Revisión':'',_id:uid()}));addRegistrationEvent(data,'Registro manual');toast('Equipo agregado al inventario')}
+ if(selectedId){const i=records.findIndex(r=>r._id===selectedId);records[i]=touchRecord({...records[i],...data,_distinctFrom:[...new Set([...(records[i]._distinctFrom||[]),...dup.map(r=>r._id)])]});toast('Equipo actualizado correctamente')}else{records.unshift(touchRecord({...Object.fromEntries(HEADERS.map(h=>[h,''])),...data,'Hoja de origen':'Registro en aplicación','Fila de origen':'','Revisión':'',_id:uid(),_createdAt:Date.now(),_distinctFrom:dup.map(r=>r._id)}));addRegistrationEvent(data,'Registro manual');toast('Equipo agregado al inventario')}
  persist();closeModal('form');if(selectedId)openDetail(selectedId);});
 $('addBtn').addEventListener('click',()=>openForm());$('editBtn').addEventListener('click',()=>{closeModal('detail');openForm(selectedId)});
 $('deleteBtn').addEventListener('click',()=>{const r=records.find(x=>x._id===selectedId);if(!r)return;if(confirm(`¿Eliminar “${r.Equipo||'este equipo'}” del inventario central y de todos los dispositivos? Esta acción se sincronizará cuando haya conexión.`)){deletedRecords=deletedRecords.filter(x=>x._id!==r._id);deletedRecords.push({...r,_deleted:true,_deletedReason:'user-delete',_syncUpdatedAt:Date.now()});records=records.filter(x=>x._id!==selectedId);persist();closeModal('detail');toast('Equipo eliminado; sincronizando con la base central')}});
@@ -411,7 +427,7 @@ $('manageServicesBtn').addEventListener('click',openServices);
 $('addServiceBtn').addEventListener('click',()=>{const raw=prompt('Nombre del nuevo servicio:');if(!raw)return;const name=raw.trim();if(!name)return;const canonical=canonicalService(name);if(services().some(s=>norm(s)===norm(canonical))){alert('Ese servicio ya existe.');return}serviceCatalog.push(canonical);serviceCatalog=[...new Set(serviceCatalog)].sort((a,b)=>a.localeCompare(b,'es'));catalogUpdatedAt=Date.now();persist();openServices();toast('Servicio agregado y enviado a GitHub');});
 $('servicesList').addEventListener('click',e=>{
  const edit=e.target.closest('.service-edit'),del=e.target.closest('.service-delete');
- if(edit){const old=services()[Number(edit.dataset.serviceIndex)],raw=prompt('Nuevo nombre del servicio:',old);if(!raw)return;const name=canonicalService(raw.trim());if(!name)return;if(services().some(s=>norm(s)===norm(name)&&norm(s)!==norm(old))){alert('Ya existe un servicio con ese nombre.');return}records.forEach(r=>{if(norm(r.Servicio)===norm(old))r.Servicio=name});serviceCatalog=serviceCatalog.map(s=>norm(s)===norm(old)?name:s);serviceCatalog=[...new Set(serviceCatalog)].sort((a,b)=>a.localeCompare(b,'es'));catalogUpdatedAt=Date.now();persist();openServices();toast('Servicio actualizado');}
+ if(edit){const old=services()[Number(edit.dataset.serviceIndex)],raw=prompt('Nuevo nombre del servicio:',old);if(!raw)return;const name=canonicalService(raw.trim());if(!name)return;if(services().some(s=>norm(s)===norm(name)&&norm(s)!==norm(old))){alert('Ya existe un servicio con ese nombre.');return}records.forEach(r=>{if(norm(r.Servicio)===norm(old)){r.Servicio=name;touchRecord(r)}});serviceCatalog=serviceCatalog.map(s=>norm(s)===norm(old)?name:s);serviceCatalog=[...new Set(serviceCatalog)].sort((a,b)=>a.localeCompare(b,'es'));catalogUpdatedAt=Date.now();persist();openServices();toast('Servicio actualizado');}
  if(del){const name=services()[Number(del.dataset.serviceIndex)],used=records.filter(r=>norm(r.Servicio)===norm(name)).length;if(used){alert(`No se puede eliminar: ${used} equipos están asignados a este servicio. Primero reasigna esos equipos.`);return}if(!confirm(`¿Eliminar el servicio “${name}”?`))return;serviceCatalog=serviceCatalog.filter(s=>norm(s)!==norm(name));catalogUpdatedAt=Date.now();persist();openServices();toast('Servicio eliminado');}
 });
 // Los datos locales anteriores se conservan en una copia separada antes de adoptar GitHub.
@@ -553,7 +569,7 @@ function removeDuplicateRecords(){
  records.forEach(r=>{
   const hasIdentity=!!equipmentIdentity(r);
   if(!hasIdentity)withoutIdentity++;
-  const group=hasIdentity?groups.find(g=>g.every(existing=>sameEquipment(existing,r))):null;
+  const group=hasIdentity?groups.find(g=>g.every(existing=>canAutoMerge(existing,r))):null;
   if(group)group.push(r);else groups.push([r]);
  });
  const duplicates=groups.filter(g=>g.length>1);
@@ -630,7 +646,7 @@ $('confirmImportBtn').addEventListener('click',()=>{
   // La verificación se repite al confirmar, por si ya se añadió durante la revisión.
   if(duplicateMatches(r).length){skipped++;continue}
   const imported={...Object.fromEntries(HEADERS.map(h=>[h,''])),...Object.fromEntries(EDITABLE.map(h=>[h,r[h]||''])),
-   'Hoja de origen':'Importación de documento','Fila de origen':'','Revisión':'Importado; verificar datos',_id:uid()};
+   'Hoja de origen':'Importación de documento','Fila de origen':'','Revisión':'Importado; verificar datos',_id:uid(),_createdAt:Date.now()};
   records.unshift(touchRecord(imported));addRegistrationEvent(imported,'Importación de documento');added++;
  }
  persist();$('importModal').classList.add('hidden');pendingImports=[];
@@ -658,8 +674,8 @@ function normalizeImportedRow(raw){
   const key=normalizeHeader(k),val=String(v??'').trim();
   if(key==='servicio')out.Servicio=canonicalService(val);
   else if(key==='equipo')out.Equipo=sentenceCaseText(val);
-  else if(key==='marca')out.Marca=sentenceCaseText(val);
-  else if(key==='modelo')out.Modelo=sentenceCaseText(val);
+  else if(key==='marca')out.Marca=val;
+  else if(key==='modelo')out.Modelo=val;
   else if(key==='serial')out.Serial=val;
   else if(key==='bien')out['N.º de bien / nacional']=val;
   else if(key==='estatus')out.Estatus=val;
@@ -728,7 +744,8 @@ async function readXlsx(file){
   }return cells;
  });
  if(!rows.length)throw Error('La hoja Excel está vacía.');
- const headers=rows.shift().map(x=>String(x||'').trim());
+ const at=rows.slice(0,15).findIndex(r=>Array.from(r,normalizeHeader).includes('equipo'));if(at>0)rows.splice(0,at);
+ const headers=Array.from(rows.shift(),x=>String(x||'').trim());
  return rows.map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]??''])));
 }
 function xmlDecode(s){return String(s||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)))}
