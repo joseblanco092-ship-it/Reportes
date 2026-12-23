@@ -238,6 +238,9 @@
     #installApp[hidden] { display:none; }
     #toolsPanel { position:fixed; inset:0; z-index:900; display:flex; flex-direction:column; background:var(--bg-card); }
     #toolsPanel[hidden] { display:none; }
+    #normsPanel { position:fixed; inset:0; z-index:901; display:flex; flex-direction:column; background:var(--bg-card); }
+    #normsPanel[hidden] { display:none; }
+    #normsFrame { flex:1; width:100%; border:0; }
     .tools-nav { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; background:#0a1f4d; color:#fff; font-size:13px; }
     .tools-nav .theme-toggle { color:#fff; border-color:rgba(255,255,255,.65); background:rgba(255,255,255,.14); font-size:14px; }
     #toolsFrame { flex:1; width:100%; border:0; }
@@ -261,6 +264,7 @@
           <button type="button" role="menuitem" id="openHistory">Historial</button>
           <button type="button" role="menuitem" id="openInventory">Inventario</button>
           <button type="button" role="menuitem" id="openTools">Herramientas</button>
+          <button type="button" role="menuitem" id="openNorms">Normas</button>
         </div>
       </div>
       <button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button>
@@ -440,6 +444,11 @@
   <section id="toolsPanel" aria-label="Herramientas de ingeniería" hidden>
     <div class="tools-nav"><button type="button" id="backFromTools" class="theme-toggle">← Reportes</button><strong>Herramientas de ingeniería</strong></div>
     <iframe id="toolsFrame" title="Calculadoras de electrónica y biomédica"></iframe>
+  </section>
+
+  <section id="normsPanel" aria-label="Normativa biomédica" hidden>
+    <div class="tools-nav"><button type="button" id="backFromNorms" class="theme-toggle">← Reportes</button><strong>Normativa biomédica CHET</strong></div>
+    <iframe id="normsFrame" title="Biblioteca de normas de ingeniería biomédica"></iframe>
   </section>
 
   <div id="toast" role="status" aria-live="polite"></div>
@@ -2018,6 +2027,18 @@ Estatus del equipo: ${estatus}`;
         show(true);
       });
       document.getElementById('backFromTools').addEventListener('click', () => show(false));
+    })();
+
+    // Normativa biomédica: módulo independiente; conserva el formulario de reportes.
+    (() => {
+      const panel=document.getElementById('normsPanel'), frame=document.getElementById('normsFrame');
+      const show=open=>{panel.hidden=!open;document.body.style.overflow=open?'hidden':'';};
+      document.getElementById('openNorms').addEventListener('click',()=>{
+        if(!frame.getAttribute('src')) frame.src='normas.html';
+        else { try { frame.contentDocument.documentElement.dataset.theme=document.documentElement.getAttribute('data-theme'); } catch(e){} }
+        show(true);
+      });
+      document.getElementById('backFromNorms').addEventListener('click',()=>show(false));
     })();
 
     // Menú desplegable (tres rayitas): agrupa Informe semanal, Historial e Inventario.

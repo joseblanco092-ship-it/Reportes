@@ -1,5 +1,5 @@
 // Cambiar este número en cada publicación para que los dispositivos descarguen los archivos nuevos.
-const VERSION = 'v55';
+const VERSION = 'v56';
 const CACHE = 'reportes-pwa-' + VERSION;
 const BASE = '/Reportes/';
 const ICON_V = '?v=8';
@@ -17,6 +17,7 @@ const FILES = [
   BASE + 'plantilla-informe.js?v=42',
   BASE + 'inventario.html',
   BASE + 'herramientas.html',
+  BASE + 'normas.html',
   BASE + 'inventario-styles.css',
   BASE + 'inventario-app.js',
   BASE + 'inventario-inicial.json',
