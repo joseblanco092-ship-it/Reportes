@@ -1,0 +1,29 @@
+ELECTROMEDICINA CHET — VERSIÓN 59
+SEPARACIÓN DE CONSULTA Y CALCULADORAS
+
+CAMBIOS
+- Normas queda dedicado a la consulta de fichas normativas, parámetros, valores numéricos, clasificaciones, referencias y observaciones.
+- Se retiró de Normas el conversor interactivo de unidades. Se conservaron las fichas numéricas de equivalencias como contenido de consulta técnica.
+- Herramientas conserva todas sus calculadoras previas y ahora concentra las conversiones dimensionales.
+- Se ampliaron los conversores existentes de presión y flujo, añadiendo Pa, atm, kgf/cm² y L/h.
+- Se añadieron conversores de energía, potencia, frecuencia, voltaje, corriente, resistencia y longitud.
+- El conversor de temperatura existente permanece en Herramientas.
+- Se actualizó la caché del service worker a v59 para forzar la descarga de los archivos actualizados.
+
+CONVERSIONES DISPONIBLES EN HERRAMIENTAS
+- Presión: Pa, kPa, bar, psi, mmHg, atm, kgf/cm², cmH₂O e inHg.
+- Temperatura: °C, °F y K.
+- Flujo: L/min, mL/min, mL/h, L/h y m³/h.
+- Energía: J, kJ, Wh y kWh.
+- Potencia: W y kW.
+- Frecuencia: Hz, kHz y MHz.
+- Voltaje: V, mV y kV.
+- Corriente: A, mA y µA.
+- Resistencia: Ω, kΩ y MΩ.
+- Longitud: mm, cm y m.
+
+VERIFICACIÓN
+Los factores de conversión se basan en las definiciones SI y factores publicados por NIST. Se realizaron pruebas sintácticas y de cálculo automatizadas; se recomienda validar la visualización final en Android y escritorio.
+
+REFERENCIA METROLÓGICA
+Factores SI consultados en NIST SP 811, Appendix B y NIST SI units. La precisión mostrada es de uso práctico y el redondeo depende del valor de entrada.

@@ -131,9 +131,16 @@ tool(B,'Autoclave: letalidad F0',[n('t','Temperatura de exposición (°C)',121.1
 const G='Mantenimiento y conversiones';
 tool(G,'Disponibilidad, MTBF y MTTR',[n('h','Horas del período',720),n('stop','Horas fuera de servicio',24),n('f','Número de fallas',2)],v=>positive(v.h,v.f)&&v.stop>=0&&v.stop<=v.h?`MTBF = ${fmt((v.h-v.stop)/v.f)} h\nMTTR = ${fmt(v.stop/v.f)} h\nDisponibilidad = ${fmt((v.h-v.stop)/v.h*100)} %`:need);
 const conv=(name,units,def)=>tool(G,name,[n('x','Valor',def),s('u','Unidad de origen',Object.keys(units))],v=>Number.isNaN(v.x)?need:Object.entries(units).filter(([k])=>k!==v.u).map(([k,f])=>`${fmt(v.x*units[v.u]/f,6)} ${k}`).join('\n'));
-conv('Convertir presión',{mmHg:133.322,'cmH₂O':98.0665,kPa:1000,psi:6894.757,bar:100000,inHg:3386.389},100);
-conv('Convertir flujo',{'L/min':1,'mL/min':.001,'mL/h':1/60000,'m³/h':1000/60},1);
+conv('Convertir presión',{Pa:1,kPa:1000,bar:100000,psi:6894.757293,mmHg:133.322387,atm:101325,'kgf/cm²':98066.5,'cmH₂O':98.0665,inHg:3386.389},100);
+conv('Convertir flujo',{'L/min':1,'mL/min':.001,'mL/h':1/60000,'L/h':1/60,'m³/h':1000/60},1);
 tool(G,'Convertir temperatura',[n('x','Valor',37),s('u','Unidad de origen',['°C','°F','K'])],v=>{if(Number.isNaN(v.x))return need;const c=v.u==='°F'?(v.x-32)*5/9:v.u==='K'?v.x-273.15:v.x;return `${fmt(c,6)} °C\n${fmt(c*9/5+32,6)} °F\n${fmt(c+273.15,6)} K`});
+conv('Convertir energía',{J:1,kJ:1000,Wh:3600,kWh:3600000},100);
+conv('Convertir potencia',{W:1,kW:1000},100);
+conv('Convertir frecuencia',{Hz:1,kHz:1000,MHz:1000000},60);
+conv('Convertir voltaje',{V:1,mV:0.001,kV:1000},5);
+conv('Convertir corriente',{A:1,mA:0.001,'µA':0.000001},0.01);
+conv('Convertir resistencia',{'Ω':1,'kΩ':1000,'MΩ':1000000},1000);
+conv('Convertir longitud',{mm:0.001,cm:0.01,m:1},100);
 
 // ---------- Interfaz ----------
 const host=document.getElementById('list');

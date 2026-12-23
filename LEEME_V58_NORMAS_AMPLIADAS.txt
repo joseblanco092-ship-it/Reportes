@@ -1,0 +1,41 @@
+ELECTROMEDICINA CHET — VERSIÓN 58
+AMPLIACIÓN DEL MÓDULO NORMAS
+
+CAMBIOS
+- Se amplió el archivo normas.html integrado en la aplicación original.
+- Se añadieron 54 fichas numéricas con valor destacado, unidades, clasificación, referencia, explicación y observaciones.
+- Se añadieron 10 fichas normativas descriptivas adicionales.
+- Se conservaron las 28 fichas descriptivas que ya existían en v57.
+- Se conservaron las 6 tarjetas de consulta rápida existentes.
+- Se incorporaron filtros por especialidad y tipo de valor (NORMATIVO, REFERENCIA TÉCNICA y FABRICANTE).
+- La búsqueda contempla nombres, parámetros, valores, unidades y contenido técnico.
+- Se incorporó un conversor interactivo para presión, temperatura, flujo, energía, potencia, frecuencia, voltaje, corriente, resistencia y longitud.
+- Se actualizaron los enlaces de consulta normativa y la referencia consolidada IEC 60601-2-4:2010 + AMD1:2018 + AMD2:2026.
+- Se actualizó la versión de caché del service worker a v58 para propagar la nueva biblioteca PWA.
+
+COBERTURA
+Gases medicinales; seguridad eléctrica; desfibriladores; anestesia; ventilación mecánica y de transporte; bombas de infusión; hemodiálisis; esterilización; monitorización; electrocirugía; laboratorio clínico; instalaciones hospitalarias; conversiones.
+
+NORMAS Y REFERENCIAS DESTACADAS
+ISO 7396-1:2016 + AMD1:2017; ISO 7396-2; ISO 9170-1; ISO 15001:2010; ISO 5359:2014 (con nota sobre el borrador ISO/DIS 5359 en desarrollo); IEC 60601-1; IEC 62353:2014; IEC 60601-1-2; IEC 60601-2-4:2010 + AMD1:2018 + AMD2:2026; IEC 80601-2-13; ISO 80601-2-12:2023; ISO 80601-2-84:2023; IEC 60601-2-24; IEC 60601-2-16; ISO 23500-3:2024; ISO 23500-5:2024; ISO 17665:2024; ISO 11138-1:2017; ISO 11140-1:2014; IEC 60601-2-25; IEC 60601-2-27; ISO 80601-2-61:2026; IEC 80601-2-30:2018; IEC 60601-2-2:2017 + AMD1:2023; IEC 61010-1; IEC 61010-2-020; IEC 60529; IEC 60364-7-710:2021; IEC 60038; EN 285.
+
+PRUEBAS REALIZADAS
+- Verificación sintáctica del JavaScript mediante Node.js: correcta.
+- Ejecución de la lógica con DOM simulado: renderizó 54 fichas numéricas y 6 tarjetas rápidas.
+- Prueba de búsqueda por “400 kPa”: devolvió coincidencias.
+- Prueba de filtro de hemodiálisis: devolvió 8 fichas numéricas.
+- Prueba de filtro NORMATIVO: devolvió 15 fichas numéricas.
+- Pruebas del conversor: 1 bar → 14,504 psi; 32 °F → 0 °C; 60 mL/h → 1 mL/min.
+- Verificación de estructura del proyecto y de la integridad del ZIP.
+
+LIMITACIONES Y PRECAUCIONES
+- Los límites de fuga eléctrica, resistencia de protección y aislamiento no se redujeron a un único número: dependen de clasificación, método de ensayo, condición normal/primer fallo y configuración.
+- Las presiones de entrada, exactitudes de ventiladores, bombas, anestesia, desfibriladores y otros equipos se remiten al fabricante cuando no existe un valor universal.
+- ISO/DIS 5359 se identifica como borrador en desarrollo, no como edición publicada.
+- ISO 7396-1:2016 + AMD1:2017 es la edición publicada consultada; ISO muestra la edición 4 en fase de publicación prevista para 2027-01. Se deberá revisar la biblioteca cuando se publique.
+- EN 285 y algunas referencias nacionales deben comprobarse según la adopción y alcance aplicables.
+- No se verificó una adopción nacional venezolana específica para cada norma. Antes de declarar conformidad, consultar el texto oficial completo, las enmiendas, la regulación nacional y el procedimiento aprobado del hospital.
+- El intento de prueba en navegador Chromium headless no pudo completarse por limitaciones del entorno de ejecución; la validación interactiva se hizo con DOM simulado y pruebas de lógica. Se recomienda una comprobación final en Android y escritorio antes de despliegue hospitalario.
+
+IMPORTANTE
+Esta biblioteca es una ayuda de consulta técnica. No sustituye las normas completas, los manuales de servicio, la calibración trazable, las validaciones de proceso ni los procedimientos de seguridad institucionales.
