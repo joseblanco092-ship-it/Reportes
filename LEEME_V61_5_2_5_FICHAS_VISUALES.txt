@@ -1,0 +1,11 @@
+ELECTROMEDICINA CHET v61.5.2.5 — REDISEÑO DE FICHAS EN HERRAMIENTAS Y NORMAS
+
+Cambios incluidos:
+- Herramientas: calculadoras y utilidades se presentan en una cuadrícula de fichas amplias con iconografía, manteniendo sus campos, cálculos y resultados.
+- Guías visuales: ECG de 3, 5 y 12 derivaciones, pulsioximetría, presión arterial y desfibrilación se muestran en fichas uniformes con ilustraciones y contenido desplegable.
+- Normas: fichas normativas en cuadrícula con símbolos por área y lectura del contenido al abrir cada ficha.
+- Clasificación de dispositivos médicos: contenido reorganizado en tarjetas independientes para marco OMS/GHTF-IMDRF, clases A-D, MDR europeo, FDA, factores de clasificación y aclaraciones; mantiene referencias y advertencias.
+- Parámetros numéricos conservan sus tarjetas y detalles explicativos.
+- Service Worker actualizado a v61.5.2.5.
+
+No se modificaron los módulos de informes, inventario, cámara, fotografías, WhatsApp ni sus flujos de datos. El cambio se limita a presentación de Herramientas y Normas y a la versión de caché.
