@@ -26,14 +26,22 @@
 .export-format{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.fmt-opt{cursor:pointer;display:block}.fmt-opt input{position:absolute;opacity:0;pointer-events:none}.fmt-opt span{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:2px solid var(--line);border-radius:13px;background:#fff}.fmt-opt b{font-size:14px;color:var(--navy)}.fmt-opt small{font-size:11px;color:var(--muted)}.fmt-opt input:checked+span{border-color:var(--blue);background:#eef5fc}.fmt-opt input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}.export-word{margin-top:12px}.export-word[hidden]{display:none}.export-word input{width:100%;border:1px solid #cfd9e4;border-radius:10px;padding:12px;background:#fff;color:var(--ink);font:inherit;font-size:14px;margin-bottom:12px}.export-word input:last-child{margin-bottom:0}
 
 
-/* ELECTROMEDICINA CHET v61.5 — refinamiento visual, sin cambios funcionales */
-:root{--navy:#102f50;--navy2:#174c78;--blue:#247fba;--line:#d8e2ec;--surface:#fff}
-body{background:#f3f6fa}
-.app-shell{max-width:1120px}
-.topbar{background:#102f50}
-.hero,.workspace,.stat-card,.panel,.modal-card{border-radius:16px}
-.hero{box-shadow:0 7px 22px rgba(16,42,67,.07)}
-.stat-card,.workspace{border:1px solid #dce5ee;box-shadow:0 5px 18px rgba(16,42,67,.045)}
-.btn{min-height:44px;border-radius:10px}
-input,select,textarea{border-radius:10px}
-@media(max-width:600px){body{padding-left:10px;padding-right:10px}.hero{gap:14px}.stats{gap:9px}.stat-card{min-width:0;padding:12px}.workspace{padding:14px}}
+/* ELECTROMEDICINA CHET v61.5 — inventario profesional */
+:root{--navy:#102f52;--blue:#1d679c;--ink:#172b42;--muted:#62778c;--line:#d8e3ed;--surface:#fff;--shadow:0 12px 34px rgba(17,48,79,.08)}
+html[data-theme="dark"]{--navy:#0b1a2c;--blue:#65b7f3;--ink:#e6eef7;--muted:#9db0c4;--line:#2b4058;--surface:#142337;--shadow:0 12px 34px rgba(0,0,0,.24)}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg,#eef3f8);color:var(--ink)}
+.topbar{background:var(--navy);box-shadow:0 5px 18px rgba(7,30,52,.18)}
+.workspace,.stat-card,.modal-card,.import-card{border-radius:16px;box-shadow:var(--shadow)}
+.workspace{border-color:var(--line)}
+.btn{border-radius:10px;min-height:42px;transition:transform .16s,box-shadow .16s}.btn:hover{transform:translateY(-1px)}
+input,select,textarea,.filters select,.form-grid input,.form-grid select,.form-grid textarea{border-radius:10px;min-height:43px}
+.equipment-row{border-radius:13px;padding:15px 16px}.equipment-row:hover{background:color-mix(in srgb,var(--blue) 5%,var(--surface))}
+.modal-card{border:1px solid var(--line)}
+@media(max-width:720px){body{overflow-x:hidden}.app-shell main{max-width:100%;padding:20px 13px}.workspace{padding:15px}.equipment-row{min-width:0}.equip-name,.equip-sub{overflow-wrap:anywhere}}
+html[data-theme="dark"]{--bg:#0c1726;--white:#142337}
+html[data-theme="dark"] .stat-card,html[data-theme="dark"] .workspace,html[data-theme="dark"] .tools-panel,html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] h2,html[data-theme="dark"] .hero h1,html[data-theme="dark"] .equip-name,html[data-theme="dark"] .serial{color:var(--ink)}
+html[data-theme="dark"] .equipment-row,html[data-theme="dark"] .detail-item,html[data-theme="dark"] .import-item{background:#182c42;border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .equipment-row:hover{background:#1d3854}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea,html[data-theme="dark"] .filters select,html[data-theme="dark"] .form-grid input,html[data-theme="dark"] .form-grid select,html[data-theme="dark"] .form-grid textarea{background:#102035;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .btn-outline,html[data-theme="dark"] .icon-btn{background:#1b3048;color:var(--ink);border-color:var(--line)}

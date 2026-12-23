@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Herramientas de ingeniería · CHET</title>
+<title>Herramientas de ingeniería · CHET v61.5</title>
 <style>
 :root{--bg:#f1f5f9;--card:#fff;--text:#1e293b;--muted:#64748b;--line:#cbd5e1;--primary:#0f4c81;--ok:#15803d;--bad:#b91c1c}
 [data-theme=dark]{--bg:#0b1220;--card:#151e30;--text:#e2e8f0;--muted:#94a3b8;--line:#334155;--primary:#4d9de0;--ok:#4ade80;--bad:#f87171}
@@ -28,31 +28,30 @@ summary{padding:14px;font-weight:700;cursor:pointer}
 .back-menu{border:1px solid var(--line);background:var(--card);color:var(--primary);border-radius:8px;padding:8px 11px;font:inherit;cursor:pointer}
 .tool-list[hidden],.category-grid[hidden],.menu-head[hidden],.menu-toolbar[hidden]{display:none!important}
 .empty-menu{padding:18px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:12px}
-</style>
 
-<style id="chet-v615-tools-theme">
-:root{--bg:#f3f6fa;--card:#fff;--text:#17283b;--muted:#64788d;--line:#d8e2ec;--primary:#174c78;--ok:#16804a;--bad:#bd3434}
-[data-theme=dark]{--bg:#0d1725;--card:#172437;--text:#e7eef6;--muted:#a8b8c9;--line:#34475d;--primary:#69b7f2;--ok:#5bd49a;--bad:#ff8585}
-body{padding:clamp(12px,3vw,24px);font-size:15px}
-main{max-width:980px}
-input,select{min-height:46px;border-radius:11px;border-color:var(--line);padding:12px 14px}
-#q{margin:4px 0 12px;box-shadow:0 3px 12px rgba(16,42,67,.04)}
-.menu-head{padding:5px 2px;font-weight:550}
-.category-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:13px}
-.category-card{border-radius:16px;padding:17px;min-height:148px;box-shadow:0 5px 18px rgba(16,42,67,.045)}
-.category-card.active{padding:16px}
-.category-icon{width:46px;height:46px;border-radius:14px}
-.menu-toolbar{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--card);align-items:center}
-.back-menu{border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--primary);padding:9px 12px;min-height:40px}
-details{border-radius:13px;box-shadow:0 3px 12px rgba(16,42,67,.035);overflow:hidden}
-summary{padding:15px 16px}
-.body{padding:0 16px 17px}
-.out{border-radius:11px;background:color-mix(in srgb,var(--primary) 5%,var(--card))}
-button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-@media(max-width:520px){body{padding:11px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.category-card{padding:12px;min-height:136px}.category-card.active{padding:11px}.category-card strong{font-size:.88rem}.category-icon{width:40px;height:40px}.menu-toolbar{gap:8px;flex-wrap:wrap}}
-@media(max-width:350px){.category-grid{grid-template-columns:1fr}}
-</style>
+/* CHET v61.5 — panel técnico */
+:root{--bg:#eef3f8;--card:#fff;--text:#172b42;--muted:#62778c;--line:#d8e3ed;--primary:#174b78}
+[data-theme=dark]{--bg:#0c1726;--card:#142337;--text:#e6eef7;--muted:#9db0c4;--line:#2b4058;--primary:#65b7f3}
+body{padding:clamp(14px,3vw,30px);background:radial-gradient(ellipse at 50% -20%,rgba(47,135,196,.10),transparent 50%),var(--bg);font-family:Inter,"Segoe UI",system-ui,sans-serif}
+main{max-width:1120px}
+#q{min-height:52px;padding:14px 17px;border-radius:13px;border-color:var(--line);box-shadow:0 5px 18px rgba(16,50,83,.06);font-size:15px}
+.menu-head{font-size:.9rem;font-weight:600;margin:20px 2px 10px}
+.category-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:14px 0 22px}
+.category-card{min-height:158px;padding:18px;border-radius:16px;gap:12px;box-shadow:0 5px 17px rgba(17,48,79,.045)}
+.category-card:hover,.category-card:focus-visible{transform:translateY(-3px);box-shadow:0 13px 27px rgba(17,70,112,.11)}
+.category-card.active{padding:17px;background:color-mix(in srgb,var(--primary) 7%,var(--card))}
+.category-icon{width:48px;height:48px;border-radius:14px}
+.category-card strong{font-size:1rem}.category-card small{font-size:.78rem}
+.menu-toolbar{padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:18px 0 12px}.menu-toolbar strong{font-size:1rem;color:var(--primary)}
+.back-menu{border-radius:9px;padding:10px 13px}
+details{border-radius:13px;margin:10px 0;box-shadow:0 3px 12px rgba(17,48,79,.035)}
+summary{padding:16px 18px;font-size:.94rem}details[open]>summary{color:var(--primary);border-bottom:1px solid var(--line)}
+.body{padding:4px 18px 18px}label{font-size:.8rem}input,select{min-height:45px;border-radius:10px;padding:11px 13px}
+.out{border-radius:11px;background:color-mix(in srgb,var(--primary) 5%,var(--card));padding:14px;line-height:1.55}
+@media(max-width:560px){body{padding:13px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.category-card{min-height:140px;padding:13px}.category-card.active{padding:12px}.category-icon{width:39px;height:39px}.category-card strong{font-size:.85rem}.category-card small{font-size:.69rem}.body{padding:2px 13px 14px}}
+@media(max-width:360px){.category-grid{grid-template-columns:1fr}}
 
+</style>
 </head>
 <body>
 <main>

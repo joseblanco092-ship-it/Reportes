@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0a1f4d">
+  <meta name="theme-color" content="#102f52">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icono_192.png?v=8">
   <link rel="apple-touch-icon" href="icono_512_maskable.png?v=8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Reportes">
-  <title>GENERADOR DE REPORTES TÉCNICOS</title>
+  <title>ELECTROMEDICINA CHET v61.5 · Gestión técnica biomédica</title>
   <script>
     try { document.documentElement.setAttribute('data-theme', localStorage.getItem('reporte_tecnico_tema') === 'dark' ? 'dark' : 'light'); }
     catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
@@ -244,63 +244,47 @@
     .tools-nav { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; background:#0a1f4d; color:#fff; font-size:13px; }
     .tools-nav .theme-toggle { color:#fff; border-color:rgba(255,255,255,.65); background:rgba(255,255,255,.14); font-size:14px; }
     #toolsFrame { flex:1; width:100%; border:0; }
-  </style>
 
-  <style id="chet-v615-visual-refresh">
-    :root {
-      --primary:#123b63; --primary-hover:#0b2b49; --bg-body:#f3f6fa;
-      --bg-card:#ffffff; --bg-soft:#edf3f8; --border-color:#d7e0e9;
-      --card-border:#dce5ee; --text-main:#17283b;
-      --radius:14px; --shadow:0 8px 26px rgba(16,42,67,.07);
-      --bg-input:#fff;
-    }
-    html[data-theme="dark"] {
-      --primary:#69b7f2; --primary-hover:#8bc9f7; --bg-body:#0d1725;
-      --bg-card:#172437; --bg-soft:#1d3047; --border-color:#34475d;
-      --card-border:#2a3d54; --text-main:#e7eef6; --bg-input:#1b2b40;
-      --shadow:0 8px 26px rgba(0,0,0,.18);
-    }
-    body { padding: max(12px,env(safe-area-inset-top)) 12px max(32px,env(safe-area-inset-bottom)); line-height:1.55; }
-    .container { max-width:760px; }
-    .top-bar { align-items:center; gap:9px; margin-bottom:14px; }
-    header { text-align:left; padding:20px 19px; margin:8px 0 18px; border-radius:18px;
-      background:linear-gradient(115deg,#102f50,#174c78); color:#fff;
-      box-shadow:0 10px 24px rgba(11,43,73,.16); }
-    header h1 { font-size:clamp(1.25rem,5vw,1.8rem); line-height:1.2; letter-spacing:.015em; }
-    header p { color:#d6e9f8; font-size:.92rem; margin-top:7px; }
-    header p::before { content:"Gestión técnica · Ingeniería biomédica"; display:block; color:#b8d9f2; font-size:.78rem; font-weight:650; letter-spacing:.035em; margin-bottom:5px; }
-    .card { border:1px solid var(--card-border); border-radius:16px; box-shadow:var(--shadow); padding:clamp(14px,3.5vw,22px); margin:14px 0; }
-    .section-title { border-left:4px solid #2b8bd0; border-radius:0 8px 8px 0; background:var(--bg-soft);
-      padding:10px 12px; margin:22px 0 14px; font-size:.91rem; font-weight:750; letter-spacing:.025em; }
-    .form-group { margin-bottom:16px; }
-    label { font-weight:650; }
-    input,select,textarea { border-radius:10px !important; min-height:44px; border-color:var(--border-color) !important; }
-    input:focus,select:focus,textarea:focus { outline:2px solid color-mix(in srgb,#2b8bd0 24%,transparent); border-color:#328bc8 !important; }
-    .row { gap:12px; }
-    .btn,.btn-file,.theme-toggle,.menu-btn { border-radius:10px !important; min-height:44px; font-weight:650; transition:transform .16s,box-shadow .16s,background .16s; }
-    .btn-primary { box-shadow:0 4px 12px rgba(18,59,99,.17); }
-    .btn:active,.btn-file:active,.theme-toggle:active { transform:scale(.985); }
-    .photo-actions { gap:10px; }
-    .photo-grid { gap:10px; }
-    .report-output,.weekly-preview { border-radius:12px; }
-    .main-menu { border:1px solid var(--card-border); border-radius:13px; box-shadow:0 14px 34px rgba(0,0,0,.15); overflow:hidden; }
-    .main-menu button { min-height:46px; }
-    #installApp { margin:0 0 12px; }
-    button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
-    @media (max-width:560px) {
-      body { padding-left:10px; padding-right:10px; }
-      .container { width:100%; }
-      header { padding:18px 16px; }
-      .card { padding:14px; }
-      .row { gap:8px; }
-      .row > .form-group { min-width:0; }
-      .actions-grid { gap:9px; }
-      .actions-grid .btn { width:100%; }
-      input,select,textarea { max-width:100%; font-size:16px; }
-      .photo-actions > * { flex:1 1 0; }
-    }
-  </style>
+    /* ELECTROMEDICINA CHET v61.5 — sistema visual renovado */
+    :root{--primary:#123b67;--primary-hover:#0b2b4c;--secondary:#60758b;--bg-body:#eef3f8;--bg-card:#fff;--bg-soft:#f5f8fc;--border-color:#d7e1eb;--text-main:#172b42;--radius:16px;--shadow:0 12px 34px rgba(17,48,79,.075);--bg-input:#fbfdff;--card-border:#e0e8f0;--accent-whatsapp:#20b86a;}
+    html[data-theme="dark"]{--primary:#65b7f3;--primary-hover:#8bcaff;--secondary:#9db0c4;--bg-body:#0c1726;--bg-card:#142337;--bg-soft:#1a2d43;--border-color:#2b4058;--text-main:#e6eef7;--bg-input:#102035;--card-border:#263d56;--shadow:0 12px 34px rgba(0,0,0,.2);}
+    html{background:var(--bg-body);scroll-behavior:smooth} body{padding:20px 18px 52px;background:radial-gradient(ellipse at 50% -18%,rgba(44,126,190,.10),transparent 48%),var(--bg-body);font-family:Inter,"Segoe UI",system-ui,sans-serif;line-height:1.55}
+    .container{max-width:980px;margin:0 auto}.top-bar{max-width:980px;margin:0 auto 12px;justify-content:flex-end;gap:9px}
+    .theme-toggle{border-radius:10px;border-color:var(--border-color);background:var(--bg-card);padding:9px 13px;font-size:.82rem;min-height:42px}
+    .menu-btn{box-shadow:0 3px 10px rgba(16,50,83,.07)}
+    header{position:relative;overflow:hidden;text-align:left;margin:0 0 18px;padding:25px 28px 23px;border:1px solid rgba(128,170,205,.25);border-radius:20px;background:linear-gradient(112deg,#102f52 0%,#164b79 68%,#1c6592 100%);box-shadow:0 15px 35px rgba(14,49,81,.16);color:#fff}
+    header:after{content:"";position:absolute;width:240px;height:240px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-55px;top:-115px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+    .brand-kicker{display:flex;align-items:center;gap:9px;color:#c6e2f7;font-size:.66rem;font-weight:800;letter-spacing:.16em;margin-bottom:13px}
+    .brand-mark{display:grid;place-items:center;width:29px;height:29px;border:1px solid rgba(255,255,255,.55);border-radius:8px;font-size:.69rem;letter-spacing:-.04em;color:#fff}
+    header h1{font-size:clamp(1.35rem,4vw,2rem);font-weight:800;letter-spacing:.035em;color:#fff;line-height:1.15}header h1 span{color:#8bd0ff}header p{font-size:.91rem;color:#d4e7f5;margin-top:8px;letter-spacing:.02em}
+    .module-launcher{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 25px}
+    .module-tile{appearance:none;display:flex;align-items:center;gap:10px;min-width:0;min-height:88px;padding:13px 12px;border:1px solid var(--card-border);border-radius:14px;background:var(--bg-card);color:var(--text-main);text-align:left;cursor:pointer;box-shadow:0 5px 16px rgba(17,48,79,.045);transition:transform .18s,border-color .18s,box-shadow .18s}
+    .module-tile:hover,.module-tile:focus-visible{transform:translateY(-2px);border-color:#8ab6d8;box-shadow:0 10px 22px rgba(17,70,112,.10);outline:none}
+    .module-tile .module-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:#eaf3fb;color:#174e7d}
+    html[data-theme="dark"] .module-tile .module-icon{background:#203d59;color:#8bcaff}
+    .module-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .module-tile span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0}.module-tile strong{font-size:.78rem;line-height:1.2}.module-tile small{font-size:.66rem;color:var(--secondary);line-height:1.25}.module-tile>b{margin-left:auto;color:#8ba4bb;font-size:1.2rem;font-weight:500}
+    .module-primary{border-color:#a9c9e2;background:linear-gradient(145deg,var(--bg-card),#f0f7fd)}html[data-theme="dark"] .module-primary{background:linear-gradient(145deg,#172b42,#1b3854)}
+    .form-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:5px 2px 13px}.form-heading h2{font-size:1.3rem;letter-spacing:-.025em;color:var(--text-main);margin:3px 0}.form-heading p{font-size:.83rem;color:var(--secondary)}.eyebrow{font-size:.66rem;letter-spacing:.14em;font-weight:800;color:var(--primary)}.form-step{font-size:.8rem;font-weight:800;color:var(--primary);background:var(--bg-card);border:1px solid var(--border-color);padding:8px 12px;border-radius:10px;white-space:nowrap}.form-step i{font-style:normal;color:var(--secondary);padding:0 3px}
+    .card{border-radius:18px;padding:clamp(17px,3vw,30px);margin-bottom:18px;border-color:var(--card-border);box-shadow:var(--shadow)}.report-card{border-top:3px solid var(--primary)}
+    .section-title{display:flex;align-items:center;gap:10px;font-size:.76rem;letter-spacing:.1em;color:var(--primary);border-bottom:0;padding:0 0 10px;margin:24px 0 17px}.section-title:before{content:"";width:4px;height:19px;border-radius:5px;background:#39a1df}.section-title:after{content:"";height:1px;flex:1;background:var(--border-color)}
+    .form-group{margin-bottom:17px}label{font-size:.82rem;font-weight:700;color:var(--secondary);letter-spacing:.005em}
+    input[type="text"],input[type="date"],select,textarea{border-radius:10px;border-color:var(--border-color);padding:12px 14px;background:var(--bg-input);min-height:46px}textarea{min-height:112px}
+    input:focus,select:focus,textarea:focus{border-color:#3998d2;box-shadow:0 0 0 3px rgba(57,152,210,.14)}
+    .row{gap:15px}.photo-actions{gap:12px}.btn-file{border:1px dashed #9bb4ca;border-radius:12px;min-height:52px;background:var(--bg-soft)}
+    .btn{border-radius:11px;min-height:47px;font-size:.82rem;letter-spacing:.035em}.btn-primary{background:linear-gradient(135deg,#164c7a,#1d679c)}.btn-reset{margin-top:11px}.btn-whatsapp{background:#20b86a}
+    #btnGenerar{border-radius:12px;box-shadow:0 0 0 7px var(--bg-card),0 -4px 15px 7px rgba(0,0,0,.08)}
+    .report-output{border-radius:12px;background:var(--bg-soft);border:1px solid var(--border-color);padding:17px;overflow-wrap:anywhere}
+    .actions-grid{gap:10px}.history-day,.weekly-preview{border-radius:12px}
+    #installApp{border-radius:10px;margin:0 auto 14px}
+    .tools-nav{min-height:60px;padding:10px max(18px,calc((100vw - 1120px)/2));background:#102f52;font-size:.9rem}.tools-nav strong{font-weight:750;letter-spacing:.01em}
+    #inventoryPanel .inventory-nav{min-height:62px;padding-left:max(16px,calc((100vw - 1120px)/2));padding-right:max(16px,calc((100vw - 1120px)/2));background:#102f52}
+    @media(max-width:760px){body{padding:12px 12px 42px}.container{max-width:100%}header{padding:21px 19px;border-radius:16px}.module-launcher{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:21px}.module-tile{min-height:76px;padding:10px}.module-tile .module-icon{width:34px;height:34px;flex-basis:34px}.module-tile strong{font-size:.75rem}.module-tile small{font-size:.62rem}.module-tile>b{font-size:1rem}.module-tile:last-child{grid-column:1/-1}.form-heading{align-items:flex-start}.form-heading h2{font-size:1.15rem}.form-heading p{font-size:.76rem;max-width:270px}.card{padding:17px 15px;border-radius:15px}.section-title{margin-top:22px}.row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.form-group{min-width:0}input,select,textarea{max-width:100%;min-width:0}}
+    @media(max-width:390px){.module-launcher{grid-template-columns:1fr 1fr}.module-tile{gap:7px}.module-tile .module-icon{width:31px;height:31px;flex-basis:31px}.module-tile small{display:none}.row{grid-template-columns:1fr}.form-step{padding:7px 9px}}
+    @media(min-width:761px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.report-card{padding:30px 36px}.form-group{max-width:100%}}
+    @media(prefers-reduced-motion:reduce){.module-tile{transition:none}}
 
+  </style>
 </head>
 <body>
   <!-- Splash screen -->
@@ -326,12 +310,21 @@
       <button type="button" class="theme-toggle" id="themeToggle">Modo oscuro</button>
     </div>
     <header>
-      <h1>ELECTROMEDICINA CHET</h1>
-      <p>Mantenimiento de equipos médicos</p>
+      <div class="brand-kicker"><span class="brand-mark">CH</span><span>PLATAFORMA DE INGENIERÍA CLÍNICA</span></div>
+      <h1>ELECTROMEDICINA <span>CHET</span></h1>
+      <p>Gestión técnica · Ingeniería biomédica</p>
     </header>
+    <nav class="module-launcher" aria-label="Accesos principales">
+      <button type="button" class="module-tile module-primary" data-open-module="openWeekly"><span class="module-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h7"/></svg></span><span><strong>Informe semanal</strong><small>Consolidado de actividades</small></span><b>›</b></button>
+      <button type="button" class="module-tile" data-open-module="openHistory"><span class="module-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span><strong>Historial</strong><small>Reportes registrados</small></span><b>›</b></button>
+      <button type="button" class="module-tile" data-open-module="openInventory"><span class="module-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 8h8M8 12h3M8 16h8M15 11v4M13 13h4"/></svg></span><span><strong>Inventario</strong><small>Activos electromédicos</small></span><b>›</b></button>
+      <button type="button" class="module-tile" data-open-module="openTools"><span class="module-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2"/></svg></span><span><strong>Herramientas</strong><small>Calculadoras y pruebas</small></span><b>›</b></button>
+      <button type="button" class="module-tile" data-open-module="openNorms"><span class="module-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg></span><span><strong>Normas técnicas</strong><small>Referencias y parámetros</small></span><b>›</b></button>
+    </nav>
+    <div class="form-heading"><div><span class="eyebrow">NUEVO REGISTRO</span><h2>Reporte de mantenimiento</h2><p>Complete la información técnica del equipo y documente la intervención.</p></div><span class="form-step">01 <i>/</i> 04</span></div>
     <button type="button" class="theme-toggle" id="installApp" hidden>📲 Instalar app</button>
 
-    <div class="card">
+    <div class="card report-card">
       <form id="reportForm" autocomplete="off" novalidate>
         <div class="section-title">Datos generales</div>
 
@@ -2110,5 +2103,14 @@ Estatus del equipo: ${estatus}`;
     })();
   </script>
 
+
+<script>
+  document.querySelectorAll('[data-open-module]').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const target = document.getElementById(tile.getAttribute('data-open-module'));
+      if (target) target.click();
+    });
+  });
+</script>
 </body>
 </html>

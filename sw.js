@@ -14,7 +14,7 @@ const FILES = [
   BASE + 'splash_bottom.png' + ICON_V,
   BASE + 'splash_logo.png' + ICON_V,
   BASE + 'splash_loader.png' + ICON_V,
-  BASE + 'plantilla-informe.js?v=43',
+  BASE + 'plantilla-informe.js?v=42',
   BASE + 'inventario.html',
   BASE + 'herramientas.html',
   BASE + 'normas.html',

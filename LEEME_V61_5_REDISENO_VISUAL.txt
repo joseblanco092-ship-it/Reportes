@@ -1,10 +1,15 @@
 ELECTROMEDICINA CHET v61.5 — REDISEÑO VISUAL
 
-Base: proyecto original v61.4.
-- Renovación visual de la pantalla principal, formularios y paneles.
-- Identidad institucional azul marino y azul técnico, superficies claras y modo oscuro equilibrado.
-- Refinamiento visual de Herramientas, Normas e Inventario.
-- Ajustes mobile-first de espaciado, controles táctiles y rejillas.
-- Actualización de metadatos PWA y caché del Service Worker a v61.5.
+Esta actualización aplica un sistema visual renovado sobre la aplicación original v61.4.
 
-Alcance: cambios visuales y metadatos. Se conservaron los módulos, identificadores, formularios, scripts de lógica y datos originales.
+Cambios visuales:
+- Nueva cabecera institucional ELECTROMEDICINA CHET con el subtítulo “Gestión técnica · Ingeniería biomédica”.
+- Accesos rápidos visibles a Informe semanal, Historial, Inventario, Herramientas y Normas. Los accesos delegan en los controles originales existentes.
+- Formulario de reportes con jerarquía visual, secciones, campos, controles y acciones mejor organizados.
+- Rediseño visual de las tarjetas de categorías, buscadores, calculadoras y fichas técnicas de Herramientas y Normas.
+- Actualización visual del módulo de Inventario y adaptación responsive.
+- Paleta clara y oscura profesional; no se reemplazan los datos técnicos ni la lógica de cálculo.
+- Service Worker actualizado a caché reportes-pwa-v61.5.
+
+Alcance y validación:
+Se conservaron los módulos JavaScript de negocio y los identificadores de los controles originales. Se realizaron comprobaciones estáticas de sintaxis y estructura; no se declara validación funcional en dispositivos reales de cámara, PDF o WhatsApp.

@@ -1,8 +1,8 @@
 {
   "id": "/Reportes/",
-  "name": "ELECTROMEDICINA CHET v61.5",
-  "short_name": "CHET v61.5",
-  "description": "Gestión técnica e ingeniería biomédica – Electromedicina CHET",
+  "name": "ELECTROMEDICINA CHET",
+  "short_name": "CHET",
+  "description": "Gestión técnica e ingeniería biomédica · Reportes, inventario y herramientas",
   "start_url": "/Reportes/",
   "scope": "/Reportes/",
   "display": "standalone",
@@ -11,8 +11,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait",
-  "background_color": "#f3f6fa",
-  "theme_color": "#102f50",
+  "background_color": "#eef3f8",
+  "theme_color": "#102f52",
   "lang": "es",
   "icons": [
     {
