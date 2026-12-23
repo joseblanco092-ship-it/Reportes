@@ -7,7 +7,7 @@
 :root{--bg:#f1f5f9;--card:#fff;--text:#1e293b;--muted:#64748b;--line:#cbd5e1;--primary:#0f4c81;--ok:#15803d;--bad:#b91c1c}
 [data-theme=dark]{--bg:#0b1220;--card:#151e30;--text:#e2e8f0;--muted:#94a3b8;--line:#334155;--primary:#4d9de0;--ok:#4ade80;--bad:#f87171}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px}
-main{max-width:640px;margin:auto}
+main{max-width:900px;margin:auto}
 input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
 h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.6px;color:var(--primary);margin:20px 0 8px}
 details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
@@ -16,12 +16,27 @@ summary{padding:14px;font-weight:700;cursor:pointer}
 .out{margin-top:12px;padding:12px;border-radius:8px;border:1px dashed var(--line);white-space:pre-line;font-weight:600}
 .out.ok{border:2px solid var(--ok)}.out.bad{border:2px solid var(--bad)}
 .note{font-size:.76rem;color:var(--muted);margin-top:8px}
+.menu-head{margin:16px 0 10px;color:var(--muted);font-size:.88rem}
+.category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:11px;margin:14px 0 18px}
+.category-card{appearance:none;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);padding:14px;min-height:132px;cursor:pointer;display:flex;flex-direction:column;gap:9px;transition:transform .16s,border-color .16s,box-shadow .16s}
+.category-card:hover,.category-card:focus-visible{border-color:var(--primary);transform:translateY(-2px);box-shadow:0 7px 18px #0f4c8118;outline:none}
+.category-card.active{border:2px solid var(--primary);background:color-mix(in srgb,var(--primary) 7%,var(--card));padding:13px}
+.category-icon{width:43px;height:43px;border-radius:12px;background:color-mix(in srgb,var(--primary) 10%,var(--card));display:grid;place-items:center;color:var(--primary)}
+.category-icon svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.category-card strong{font-size:.92rem;line-height:1.2}.category-card small{font-size:.74rem;color:var(--muted)}
+.menu-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 8px;flex-wrap:wrap}
+.back-menu{border:1px solid var(--line);background:var(--card);color:var(--primary);border-radius:8px;padding:8px 11px;font:inherit;cursor:pointer}
+.tool-list[hidden],.category-grid[hidden],.menu-head[hidden],.menu-toolbar[hidden]{display:none!important}
+.empty-menu{padding:18px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:12px}
 </style>
 </head>
 <body>
 <main>
-<input id="q" type="search" placeholder="Buscar herramienta…" aria-label="Buscar herramienta">
-<div id="list"></div>
+<input id="q" type="search" placeholder="Buscar una calculadora o herramienta…" aria-label="Buscar herramienta">
+<p class="menu-head" id="menuHead">Selecciona un área para ver sus calculadoras y herramientas.</p>
+<div id="categoryGrid" class="category-grid"></div>
+<div class="menu-toolbar" id="menuToolbar" hidden><strong id="selectedCategory"></strong><button class="back-menu" id="backMenu" type="button">← Todas las áreas</button></div>
+<div id="list" class="tool-list"></div>
 </main>
 <script>
 'use strict';
@@ -211,8 +226,22 @@ conv('Convertir corriente',{A:1,mA:0.001,'µA':0.000001},0.01);
 conv('Convertir resistencia',{'Ω':1,'kΩ':1000,'MΩ':1000000},1000);
 conv('Convertir longitud',{mm:0.001,cm:0.01,m:1},100);
 
-// ---------- Interfaz ----------
-const host=document.getElementById('list');
+// ---------- Interfaz por áreas ----------
+const host=document.getElementById('list'),grid=document.getElementById('categoryGrid');
+const qInput=document.getElementById('q'),menuHead=document.getElementById('menuHead'),toolbar=document.getElementById('menuToolbar');
+const selectedLabel=document.getElementById('selectedCategory');
+let activeCategory='';
+const iconPaths={
+ 'Electrónica básica':'<path d="M4 7h4l2-3 4 10 2-7h4"/><path d="M4 19h16"/>',
+ 'Circuitos y señales':'<path d="M3 12h3l2-6 4 12 3-12 3 6h3"/>',
+ 'Seguridad eléctrica':'<path d="M13 2 5 13h6l-1 9 9-12h-6z"/>',
+ 'Ventilación y respiración':'<path d="M12 3v7"/><path d="M12 10c-2-4-7-3-7 2v5c0 3 4 4 6 1l1-3"/><path d="M12 10c2-4 7-3 7 2v5c0 3-4 4-6 1l-1-3"/>',
+ 'Gases medicinales':'<path d="M8 3h8v4H8zM6 7h12v13H6z"/><path d="M10 12h4M12 10v4"/>',
+ 'Desfibrilación':'<path d="M13 2 5 13h6l-1 9 9-12h-6z"/>',
+ 'Metrología y pruebas':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+ 'default':'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>'
+};
+const iconFor=c=>`<svg viewBox="0 0 24 24" aria-hidden="true">${iconPaths[c]||iconPaths.default}</svg>`;
 let group='';
 TOOLS.forEach((t,i)=>{
   if(t.cat!==group){group=t.cat;const h=document.createElement('h2');h.textContent=group;h.dataset.cat=group;host.appendChild(h)}
@@ -221,20 +250,16 @@ TOOLS.forEach((t,i)=>{
     ?`<select id="t${i}_${x.k}">${x.options.map(o=>`<option${o===x.def?' selected':''}>${o}</option>`).join('')}</select>`
     :`<input id="t${i}_${x.k}" value="${x.def}"${x.text?'':' inputmode="decimal"'} autocomplete="off">`)).join('')}<div class="out" aria-live="polite"></div>${t.note?`<div class="note">${t.note}</div>`:''}</div>`;
   host.appendChild(d);
-  const run=()=>{
-    const v={};
-    t.inputs.forEach(x=>{const raw=d.querySelector(`#t${i}_${x.k}`).value;v[x.k]=x.options||x.text?raw:(raw.trim()===''?NaN:Number(raw.trim().replace(',','.')))});
-    let r;try{r=t.calc(v)}catch(e){r=need}
-    const out=d.querySelector('.out');out.textContent=r.text??r;out.className='out'+(r.ok===undefined?'':r.ok?' ok':' bad');
-  };
+  const run=()=>{const v={};t.inputs.forEach(x=>{const raw=d.querySelector(`#t${i}_${x.k}`).value;v[x.k]=x.options||x.text?raw:(raw.trim()===''?NaN:Number(raw.trim().replace(',','.')))});let r;try{r=t.calc(v)}catch(e){r=need}const out=d.querySelector('.out');out.textContent=r.text??r;out.className='out'+(r.ok===undefined?'':r.ok?' ok':' bad')};
   d.addEventListener('input',run);d.addEventListener('change',run);run();
 });
 const plain=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-document.getElementById('q').addEventListener('input',e=>{
-  const q=plain(e.target.value.trim());
-  host.querySelectorAll('details').forEach(d=>{d.hidden=!plain(d.dataset.cat+' '+TOOLS[d.dataset.i].name).includes(q)});
-  host.querySelectorAll('h2').forEach(h=>{h.hidden=![...host.querySelectorAll('details')].some(d=>!d.hidden&&d.dataset.cat===h.dataset.cat)});
-});
+const categories=[...new Set(TOOLS.map(t=>t.cat))];
+function renderCategories(){grid.innerHTML='';const q=plain(qInput.value.trim());let count=0;categories.forEach(cat=>{const matches=TOOLS.filter(t=>t.cat===cat&&(!q||plain(cat+' '+t.name+' '+(t.note||'')).includes(q)));if(!matches.length)return;count++;const b=document.createElement('button');b.type='button';b.className='category-card'+(activeCategory===cat?' active':'');b.innerHTML=`<span class="category-icon">${iconFor(cat)}</span><strong>${cat}</strong><small>${matches.length} herramienta${matches.length===1?'':'s'}</small>`;b.addEventListener('click',()=>{activeCategory=cat;renderView()});grid.appendChild(b)});if(!count){grid.innerHTML='<div class="empty-menu">No se encontraron herramientas con esa búsqueda.</div>'}}
+function renderView(){const q=plain(qInput.value.trim());renderCategories();const hasQuery=!!q;const showTools=!!activeCategory||hasQuery;grid.hidden=!!activeCategory;menuHead.hidden=!!activeCategory;toolbar.hidden=!activeCategory;selectedLabel.textContent=activeCategory;host.hidden=!showTools;let shown=0;host.querySelectorAll('details').forEach(d=>{const t=TOOLS[d.dataset.i];const match=(!activeCategory||t.cat===activeCategory)&&(!q||plain(t.cat+' '+t.name+' '+(t.note||'')).includes(q));d.hidden=!match;if(match)shown++});host.querySelectorAll('h2').forEach(h=>{h.hidden=![...host.querySelectorAll('details')].some(d=>!d.hidden&&d.dataset.cat===h.dataset.cat)});let empty=host.querySelector('.empty-menu');if(showTools&&!shown){if(!empty){empty=document.createElement('div');empty.className='empty-menu';empty.textContent='No se encontraron calculadoras en esta área.';host.appendChild(empty)}}else if(empty){empty.remove()}}
+document.getElementById('backMenu').addEventListener('click',()=>{activeCategory='';renderView()});
+qInput.addEventListener('input',()=>{if(qInput.value.trim())activeCategory='';renderView()});
+renderView();
 </script>
 </body>
 </html>

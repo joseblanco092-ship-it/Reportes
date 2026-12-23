@@ -1,0 +1,13 @@
+ELECTROMEDICINA CHET — VERSIÓN 61
+MENÚ VISUAL PARA HERRAMIENTAS Y NORMAS
+
+Cambios realizados sobre la versión 60:
+- Herramientas ahora presenta tarjetas por área, con ilustraciones vectoriales minimalistas y cantidad de herramientas.
+- Al seleccionar un área se muestran sus calculadoras y herramientas; se conserva el buscador para localizar herramientas por nombre, área o descripción.
+- Normas ahora presenta tarjetas por especialidad con ilustraciones vectoriales minimalistas.
+- Al seleccionar una especialidad se muestran sus fichas descriptivas y parámetros numéricos de esa categoría.
+- El buscador de Normas localiza fichas por nombre, categoría, referencias y contenido.
+- Los valores de consulta rápida permanecen en la pantalla principal de Normas, fuera de las categorías.
+- Se conservan las funciones de cálculo, datos, textos de referencia, filtros por tipo y fuentes existentes.
+
+Las ilustraciones son SVG integrados en HTML: no requieren conexión a internet ni archivos de imagen externos.

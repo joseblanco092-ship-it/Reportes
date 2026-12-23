@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a1f4d"><title>Normativa biomédica · CHET v59</title>
 <style>
-:root{--bg:#f1f5f9;--card:#fff;--text:#172033;--muted:#64748b;--line:#cbd5e1;--primary:#0f4c81;--soft:#eaf2f9;--warn:#fff7ed;--warnline:#fdba74;--green:#166534}[data-theme=dark]{--bg:#0b1220;--card:#151e30;--text:#e2e8f0;--muted:#94a3b8;--line:#334155;--primary:#60a5fa;--soft:#172b42;--warn:#382719;--warnline:#854d0e;--green:#86efac}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px}main{max-width:760px;margin:auto}input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit}.intro{background:var(--soft);border-radius:12px;padding:14px;margin:8px 0 14px}.intro strong{color:var(--primary)}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.filters button{border:1px solid var(--line);border-radius:20px;padding:7px 11px;background:var(--card);color:var(--text);font:inherit}.filters button.active{background:var(--primary);border-color:var(--primary);color:white}.group{margin:20px 0 8px;color:var(--primary);font-size:.78rem;text-transform:uppercase;letter-spacing:.07em}.entry{background:var(--card);border:1px solid var(--line);border-radius:11px;margin:8px 0;overflow:hidden}.entry summary{padding:14px;font-weight:700;cursor:pointer}.entry .body{padding:0 14px 14px}.ref{font-size:.83rem;color:var(--muted);margin:0 0 10px}.param{border-left:3px solid var(--primary);padding:9px 11px;background:var(--soft);border-radius:0 8px 8px 0;margin:9px 0}.param b{display:block}.tag{display:inline-block;font-size:.7rem;border:1px solid var(--line);border-radius:20px;padding:2px 7px;color:var(--muted);margin:0 5px 5px 0}.caution{background:var(--warn);border:1px solid var(--warnline);padding:10px;border-radius:8px;font-size:.82rem;margin-top:10px}.links a{color:var(--primary);text-decoration:underline;margin-right:12px;font-size:.84rem}.empty{padding:20px;color:var(--muted);text-align:center}
+:root{--bg:#f1f5f9;--card:#fff;--text:#172033;--muted:#64748b;--line:#cbd5e1;--primary:#0f4c81;--soft:#eaf2f9;--warn:#fff7ed;--warnline:#fdba74;--green:#166534}[data-theme=dark]{--bg:#0b1220;--card:#151e30;--text:#e2e8f0;--muted:#94a3b8;--line:#334155;--primary:#60a5fa;--soft:#172b42;--warn:#382719;--warnline:#854d0e;--green:#86efac}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px}main{max-width:900px;margin:auto}input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit}.intro{background:var(--soft);border-radius:12px;padding:14px;margin:8px 0 14px}.intro strong{color:var(--primary)}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.filters button{border:1px solid var(--line);border-radius:20px;padding:7px 11px;background:var(--card);color:var(--text);font:inherit}.filters button.active{background:var(--primary);border-color:var(--primary);color:white}.group{margin:20px 0 8px;color:var(--primary);font-size:.78rem;text-transform:uppercase;letter-spacing:.07em}.entry{background:var(--card);border:1px solid var(--line);border-radius:11px;margin:8px 0;overflow:hidden}.entry summary{padding:14px;font-weight:700;cursor:pointer}.entry .body{padding:0 14px 14px}.ref{font-size:.83rem;color:var(--muted);margin:0 0 10px}.param{border-left:3px solid var(--primary);padding:9px 11px;background:var(--soft);border-radius:0 8px 8px 0;margin:9px 0}.param b{display:block}.tag{display:inline-block;font-size:.7rem;border:1px solid var(--line);border-radius:20px;padding:2px 7px;color:var(--muted);margin:0 5px 5px 0}.caution{background:var(--warn);border:1px solid var(--warnline);padding:10px;border-radius:8px;font-size:.82rem;margin-top:10px}.links a{color:var(--primary);text-decoration:underline;margin-right:12px;font-size:.84rem}.empty{padding:20px;color:var(--muted);text-align:center}
 .quick{margin:16px 0 20px}.quick h2{font-size:1.05rem;margin:0 0 4px}.quickintro{color:var(--muted);font-size:.86rem;margin:0 0 10px}
 .quickgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px}
 .qcard{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px}
@@ -13,26 +13,35 @@
 
 .advanced{margin:12px 0}.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:9px}.toolbar label,.convertgrid label{font-size:.78rem;color:var(--muted);font-weight:700}.toolbar select,.convertgrid select,.convertgrid input{margin-top:4px}
 .converter{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px;margin-top:10px}.converter h2,.numeric-library h2{font-size:1rem;margin:0 0 9px;color:var(--primary)}.convertgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.converter output{display:block;margin-top:10px;padding:10px;border-radius:8px;background:var(--soft);font-weight:800;color:var(--primary);overflow-wrap:anywhere}
-.numeric-library{margin:20px 0}.ncard{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px}.ncard .qvalue{font-size:1.4rem}.ncard .qstatus{margin-right:4px}.ncard details{margin-top:8px;border-top:1px solid var(--line);padding-top:7px}.ncard summary{cursor:pointer;font-size:.8rem;color:var(--primary);font-weight:700}.ncard p{font-size:.82rem;margin:7px 0}.type-normativo{background:#dcfce7;color:#166534}.type-referencia{background:#dbeafe;color:#1d4ed8}.type-fabricante{background:#fef3c7;color:#92400e}
+.numeric-library{margin:20px 0}.ncard{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px}.ncard .qvalue{font-size:1.4rem}.ncard .qstatus{margin-right:4px}
+.category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:11px;margin:14px 0 18px}
+.category-card{appearance:none;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);padding:14px;min-height:132px;cursor:pointer;display:flex;flex-direction:column;gap:9px;transition:transform .16s,border-color .16s,box-shadow .16s}
+.category-card:hover,.category-card:focus-visible{border-color:var(--primary);transform:translateY(-2px);box-shadow:0 7px 18px #0f4c8118;outline:none}
+.category-card.active{border:2px solid var(--primary);padding:13px}
+.category-icon{width:43px;height:43px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--primary)}
+.category-icon svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.category-card strong{font-size:.92rem;line-height:1.2}.category-card small{font-size:.74rem;color:var(--muted)}
+.menu-head{margin:14px 0 8px;color:var(--muted);font-size:.88rem}.menu-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.back-menu{border:1px solid var(--line);background:var(--card);color:var(--primary);border-radius:8px;padding:8px 11px;font:inherit;cursor:pointer}.category-grid[hidden],.menu-head[hidden],.menu-toolbar[hidden],.norm-content[hidden]{display:none!important}.empty-menu{padding:18px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:12px}.ncard details{margin-top:8px;border-top:1px solid var(--line);padding-top:7px}.ncard summary{cursor:pointer;font-size:.8rem;color:var(--primary);font-weight:700}.ncard p{font-size:.82rem;margin:7px 0}.type-normativo{background:#dcfce7;color:#166534}.type-referencia{background:#dbeafe;color:#1d4ed8}.type-fabricante{background:#fef3c7;color:#92400e}
 @media(max-width:560px){.toolbar{grid-template-columns:1fr}.convertgrid{grid-template-columns:1fr 1fr}}
 </style></head><body><main>
-<input id="q" type="search" placeholder="Buscar norma, equipo o parámetro…" aria-label="Buscar normativa">
+<input id="q" type="search" placeholder="Buscar una norma, equipo o parámetro…" aria-label="Buscar normativa">
 <div class="intro"><strong>Biblioteca de normativa técnica biomédica</strong><br>Consulta por equipo, instalación o área técnica. Cada ficha diferencia los requisitos normativos de los valores de referencia y de los datos que dependen del fabricante.</div>
 <section class="quick" aria-label="Valores numéricos de consulta">
 <h2>Valores de consulta rápida</h2>
 <p class="quickintro">Primero el valor y sus unidades; debajo, la norma o referencia y las condiciones para aplicarlo.</p>
 <div id="quickValues" class="quickgrid"></div>
 </section>
-<section class="advanced">
+<p class="menu-head" id="menuHead">Selecciona un área para consultar sus normas y parámetros técnicos.</p>
+<div id="categoryGrid" class="category-grid"></div>
+<div class="menu-toolbar" id="menuToolbar" hidden><strong id="selectedCategory"></strong><button class="back-menu" id="backMenu" type="button">← Todas las áreas</button></div>
+<section class="advanced norm-content" id="normFilters" hidden>
  <div class="toolbar">
-  <label>Especialidad<select id="specialty"><option value="Todas">Todas las especialidades</option></select></label>
   <label>Tipo de valor<select id="valueType"><option value="Todos">Todos los tipos de valor</option><option value="NORMATIVO">Normativo</option><option value="REFERENCIA TÉCNICA">Referencia técnica</option><option value="FABRICANTE">Fabricante</option></select></label>
  </div>
 </section>
-<div class="filters" id="filters"></div>
-<section class="numeric-library"><h2>Biblioteca de parámetros y valores numéricos</h2><p class="quickintro">Cada ficha muestra primero el valor, su clasificación y después las condiciones de aplicación. Los límites normativos solo se identifican como tales cuando existe respaldo documental verificable.</p><div id="numericValues" class="quickgrid"></div></section>
-<div id="list"></div>
-<div class="foot">Versión 59 · 54 fichas numéricas nuevas, 10 fichas normativas adicionales y 28 fichas originales conservadas. Base de consulta técnica. Las normas completas suelen estar protegidas por derechos de autor y no se reproducen aquí. Antes de declarar conformidad, verifica la edición vigente, adopción nacional, clasificación del equipo, método de ensayo y manual del fabricante. Esta biblioteca no sustituye la norma oficial ni un procedimiento de ingeniería clínica aprobado.</div>
+<section class="numeric-library norm-content" id="numericSection" hidden><h2>Biblioteca de parámetros y valores numéricos</h2><p class="quickintro">Cada ficha muestra primero el valor, su clasificación y después las condiciones de aplicación. Los límites normativos solo se identifican como tales cuando existe respaldo documental verificable.</p><div id="numericValues" class="quickgrid"></div></section>
+<div id="list" class="norm-content" hidden></div>
+<div class="foot">Versión 61 · 54 fichas numéricas nuevas, 10 fichas normativas adicionales y 28 fichas originales conservadas. Base de consulta técnica. Las normas completas suelen estar protegidas por derechos de autor y no se reproducen aquí. Antes de declarar conformidad, verifica la edición vigente, adopción nacional, clasificación del equipo, método de ensayo y manual del fabricante. Esta biblioteca no sustituye la norma oficial ni un procedimiento de ingeniería clínica aprobado.</div>
 <section class="converter" style="margin-top:18px">
  <h2>Fuentes normativas y verificación</h2>
  <p class="quickintro">Consulta los catálogos oficiales para confirmar edición, enmiendas y adopción nacional antes de declarar conformidad.</p>
@@ -167,59 +176,37 @@ const NUMERIC = [
 {cat:'Conversiones',name:'Flujo volumétrico',value:'1 L/min = 1000 mL/min',units:'1 L/min = 60 000 mL/h',type:'REFERENCIA TÉCNICA',ref:'Conversión matemática.',explain:'Para pasar L/min a mL/h se multiplica por 60 000; de mL/h a mL/min se divide entre 60.',obs:'En gases, especificar condiciones de referencia (STPD/BTPS u otras) cuando correspondan.'}
 ];
 
-const cats=[...new Set(N.map(x=>x.cat))];let active='Todas';const filters=document.getElementById('filters'),host=document.getElementById('list');
+const filters=document.getElementById('filters'),host=document.getElementById('list'),grid=document.getElementById('categoryGrid');
+const qInput=document.getElementById('q'),specialty=document.getElementById('specialty'),typeSelect=document.getElementById('valueType');
+const menuHead=document.getElementById('menuHead'),toolbar=document.getElementById('menuToolbar'),selectedLabel=document.getElementById('selectedCategory');
+let active='';
 function norm(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
-
-const allCats=[...new Set([...N.map(x=>x.cat),...NUMERIC.map(x=>x.cat)])].sort();
-const specialty=document.getElementById('specialty');
+const allCats=[...new Set([...N.map(x=>x.cat),...NUMERIC.map(x=>x.cat)])].filter(c=>c!=='Conversiones').sort();
+const icons={
+ 'Gases medicinales e instalaciones':'<path d="M8 3h8v4H8zM6 7h12v13H6z"/><path d="M10 12h4M12 10v4"/>',
+ 'Gases medicinales':'<path d="M8 3h8v4H8zM6 7h12v13H6z"/><path d="M10 12h4M12 10v4"/>',
+ 'Ventilación y anestesia':'<path d="M12 3v7"/><path d="M12 10c-2-4-7-3-7 2v5c0 3 4 4 6 1l1-3"/><path d="M12 10c2-4 7-3 7 2v5c0 3-4 4-6 1l-1-3"/>',
+ 'Ventilación':'<path d="M12 3v7"/><path d="M12 10c-2-4-7-3-7 2v5c0 3 4 4 6 1l1-3"/><path d="M12 10c2-4 7-3 7 2v5c0 3-4 4-6 1l-1-3"/>',
+ 'Desfibriladores':'<path d="M13 2 5 13h6l-1 9 9-12h-6z"/>',
+ 'Seguridad eléctrica y equipos electromédicos':'<path d="M13 2 5 13h6l-1 9 9-12h-6z"/>',
+ 'Seguridad eléctrica':'<path d="M13 2 5 13h6l-1 9 9-12h-6z"/>',
+ 'Esterilización y reprocesamiento':'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 5V3h8v2M8 11h8M8 15h5"/>',
+ 'Monitorización de pacientes':'<path d="M3 12h4l2-6 4 12 3-12 2 6h3"/>',
+ 'Monitorización':'<path d="M3 12h4l2-6 4 12 3-12 2 6h3"/>',
+ 'Hemodiálisis':'<path d="M12 3c-3 4-6 7-6 10a6 6 0 0 0 12 0c0-3-3-6-6-10z"/><path d="M9 14h6"/>',
+ 'Laboratorio clínico':'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/>',
+ 'Instalaciones hospitalarias':'<path d="M4 21V5h16v16M9 21v-5h6v5M8 9h2M14 9h2M8 12h2M14 12h2"/>',
+ 'Instalaciones y protección':'<path d="M12 3 4 6v5c0 5 3 8 8 10 5-2 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/>',
+ 'Electrocirugía':'<path d="M13 2 5 13h6l-1 9 9-12h-6z"/>',
+ 'Conversiones':'<path d="M4 7h13l-3-3M20 17H7l3 3"/>'
+};
+function iconFor(c){return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[c]||'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>'}</svg>`}
 allCats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;specialty.appendChild(o)});
-function renderQuick(){
- const root=document.getElementById('quickValues');if(!root)return;root.innerHTML='';
- const q=norm(document.getElementById('q').value.trim());
- QUICK.filter(x=>!q||norm([x.cat,x.name,x.value,x.units,x.ref,x.note].join(' ')).includes(q)).forEach(x=>{
-  const c=document.createElement('article');c.className='qcard';
-  [['qname',x.name],['qvalue',x.value],['qunit',x.units],['qstatus',x.status],['qmeta',x.ref],['qnote',x.note]].forEach(([cl,t])=>{const d=document.createElement('div');d.className=cl;d.textContent=t;c.appendChild(d)});
-  root.appendChild(c);
- });
-}
-function renderNumeric(){
- const root=document.getElementById('numericValues');root.innerHTML='';
- const q=norm(document.getElementById('q').value.trim()),cat=specialty.value,type=document.getElementById('valueType').value;
- const data=NUMERIC.filter(x=>(cat==='Todas'||x.cat===cat)&&(type==='Todos'||x.type===type)&&(!q||norm([x.cat,x.name,x.value,x.units,x.type,x.ref,x.explain,x.obs].join(' ')).includes(q)));
- data.forEach(x=>{
-  const c=document.createElement('article');c.className='ncard';
-  const name=document.createElement('div');name.className='qname';name.textContent=x.name;c.appendChild(name);
-  const val=document.createElement('div');val.className='qvalue';val.textContent=x.value;c.appendChild(val);
-  const units=document.createElement('div');units.className='qunit';units.textContent=x.units;c.appendChild(units);
-  const badge=document.createElement('span');badge.className='qstatus '+(x.type==='NORMATIVO'?'type-normativo':x.type==='FABRICANTE'?'type-fabricante':'type-referencia');badge.textContent=x.type;c.appendChild(badge);
-  const ref=document.createElement('div');ref.className='qmeta';ref.textContent=x.ref;c.appendChild(ref);
-  const details=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Explicación técnica y observaciones';details.appendChild(sum);
-  const p=document.createElement('p');p.textContent=x.explain;details.appendChild(p);
-  const ob=document.createElement('p');ob.textContent='Observaciones: '+x.obs;details.appendChild(ob);c.appendChild(details);root.appendChild(c);
- });
- if(!data.length){const e=document.createElement('div');e.className='empty';e.textContent='No hay parámetros numéricos que coincidan con los filtros.';root.appendChild(e)}
-}
-function render(){
- renderQuick();renderNumeric();
- filters.innerHTML='';
- const q=norm(document.getElementById('q').value.trim()),cat=specialty.value,type=document.getElementById('valueType').value;
- host.innerHTML='';let shown=0,last='';
- N.forEach(x=>{
-  const hay=norm([x.cat,x.name,x.refs,x.tags,...x.items.flat().join(' ')].join(' '));
-  if((cat!=='Todas'&&x.cat!==cat)||type!=='Todos'||!hay.includes(q))return;
-  shown++;if(last!==x.cat){const h=document.createElement('h2');h.className='group';h.textContent=x.cat;host.appendChild(h);last=x.cat}
-  const d=document.createElement('details');d.className='entry';const sm=document.createElement('summary');sm.textContent=x.name;d.appendChild(sm);
-  const body=document.createElement('div');body.className='body';const ref=document.createElement('p');ref.className='ref';ref.textContent=x.refs;body.appendChild(ref);
-  x.items.forEach(([k,v])=>{const p=document.createElement('div');p.className='param';const b=document.createElement('b');b.textContent=k;p.appendChild(b);p.appendChild(document.createTextNode(v));body.appendChild(p)});
-  const note=document.createElement('div');note.className='caution';note.textContent=x.note;body.appendChild(note);
-  const links=document.createElement('p');links.className='links';x.links.forEach(([t,u])=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent=t;links.appendChild(a)});body.appendChild(links);d.appendChild(body);host.appendChild(d);
- });
- if(!shown&&type==='Todos'){const e=document.createElement('div');e.className='empty';e.textContent='No se encontraron fichas normativas descriptivas para esa búsqueda. Revisa la biblioteca numérica superior.';host.appendChild(e)}
-}
-document.getElementById('q').addEventListener('input',render);
-specialty.addEventListener('change',render);
-document.getElementById('valueType').addEventListener('change',render);
-
-render();
+function renderQuick(){const root=document.getElementById('quickValues');if(!root)return;root.innerHTML='';const q=norm(qInput.value.trim());QUICK.filter(x=>!q||norm([x.cat,x.name,x.value,x.units,x.ref,x.note].join(' ')).includes(q)).forEach(x=>{const c=document.createElement('article');c.className='qcard';[['qname',x.name],['qvalue',x.value],['qunit',x.units],['qstatus',x.status],['qmeta',x.ref],['qnote',x.note]].forEach(([cl,t])=>{const d=document.createElement('div');d.className=cl;d.textContent=t;c.appendChild(d)});root.appendChild(c)})}
+function renderNumeric(){const root=document.getElementById('numericValues');root.innerHTML='';const q=norm(qInput.value.trim()),cat=active,type=typeSelect.value;const data=NUMERIC.filter(x=>x.cat!=='Conversiones'&&(!cat||x.cat===cat)&&(type==='Todos'||x.type===type)&&(!q||norm([x.cat,x.name,x.value,x.units,x.type,x.ref,x.explain,x.obs].join(' ')).includes(q)));data.forEach(x=>{const c=document.createElement('article');c.className='ncard';const name=document.createElement('div');name.className='qname';name.textContent=x.name;c.appendChild(name);const val=document.createElement('div');val.className='qvalue';val.textContent=x.value;c.appendChild(val);const units=document.createElement('div');units.className='qunit';units.textContent=x.units;c.appendChild(units);const badge=document.createElement('span');badge.className='qstatus '+(x.type==='NORMATIVO'?'type-normativo':x.type==='FABRICANTE'?'type-fabricante':'type-referencia');badge.textContent=x.type;c.appendChild(badge);const ref=document.createElement('div');ref.className='qmeta';ref.textContent=x.ref;c.appendChild(ref);const details=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Explicación técnica y observaciones';details.appendChild(sum);const p=document.createElement('p');p.textContent=x.explain;details.appendChild(p);const ob=document.createElement('p');ob.textContent='Observaciones: '+x.obs;details.appendChild(ob);c.appendChild(details);root.appendChild(c)});if(!data.length){const e=document.createElement('div');e.className='empty';e.textContent='No hay parámetros numéricos que coincidan con la búsqueda.';root.appendChild(e)}}
+function renderCategories(){grid.innerHTML='';const q=norm(qInput.value.trim());let count=0;allCats.forEach(cat=>{const hasN=N.some(x=>x.cat===cat&&norm([x.cat,x.name,x.refs,x.tags,...x.items.flat()].join(' ')).includes(q));const hasV=NUMERIC.some(x=>x.cat===cat&&norm([x.cat,x.name,x.value,x.units,x.ref,x.explain,x.obs].join(' ')).includes(q));if(q&&!hasN&&!hasV)return;count++;const b=document.createElement('button');b.type='button';b.className='category-card'+(active===cat?' active':'');b.innerHTML=`<span class="category-icon">${iconFor(cat)}</span><strong>${cat}</strong><small>${N.filter(x=>x.cat===cat).length+NUMERIC.filter(x=>x.cat===cat).length} fichas de consulta</small>`;b.addEventListener('click',()=>{active=cat;render()});grid.appendChild(b)});if(!count)grid.innerHTML='<div class="empty-menu">No se encontraron normas relacionadas con esa búsqueda.</div>'}
+function renderList(){host.innerHTML='';const q=norm(qInput.value.trim()),type=typeSelect.value,cat=active;let shown=0,last='';N.forEach(x=>{const hay=norm([x.cat,x.name,x.refs,x.tags,...x.items.flat()].join(' '));if((cat&&x.cat!==cat)||!hay.includes(q)||type!=='Todos')return;shown++;if(last!==x.cat){const h=document.createElement('h2');h.className='group';h.textContent=x.cat;host.appendChild(h);last=x.cat}const d=document.createElement('details');d.className='entry';const sm=document.createElement('summary');sm.textContent=x.name;d.appendChild(sm);const body=document.createElement('div');body.className='body';const ref=document.createElement('p');ref.className='ref';ref.textContent=x.refs;body.appendChild(ref);x.items.forEach(([k,v])=>{const p=document.createElement('div');p.className='param';const b=document.createElement('b');b.textContent=k;p.appendChild(b);p.appendChild(document.createTextNode(v));body.appendChild(p)});const note=document.createElement('div');note.className='caution';note.textContent=x.note;body.appendChild(note);const links=document.createElement('p');links.className='links';x.links.forEach(([t,u])=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent=t;links.appendChild(a)});body.appendChild(links);d.appendChild(body);host.appendChild(d)});if(!shown&&type==='Todos'){const e=document.createElement('div');e.className='empty';e.textContent='No se encontraron fichas descriptivas en esta área. Revisa los parámetros numéricos de arriba.';host.appendChild(e)}}
+function render(){renderQuick();renderCategories();const q=norm(qInput.value.trim()),show=!!active||!!q;menuHead.hidden=!!active;grid.hidden=!!active;toolbar.hidden=!active;selectedLabel.textContent=active;['normFilters','numericSection','list'].forEach(id=>document.getElementById(id).hidden=!show);specialty.value=active||'Todas';if(show){renderNumeric();renderList()}}
+document.getElementById('backMenu').addEventListener('click',()=>{active='';qInput.value='';typeSelect.value='Todos';render()});qInput.addEventListener('input',()=>{if(qInput.value.trim())active='';render()});typeSelect.addEventListener('change',render);render();
 
 </script></body></html>
