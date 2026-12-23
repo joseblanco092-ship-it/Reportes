@@ -1,0 +1,7 @@
+ELECTROMEDICINA CHET v61.5.2.3
+
+Se añadió en Herramientas el área independiente “Guías visuales”, con cuatro fichas ilustradas: ECG diagnóstico de 12 derivaciones (10 electrodos), pulsioximetría, manguito de presión arterial no invasiva y parches de desfibrilación para adultos.
+
+Las ilustraciones son esquemáticas y las fichas incluyen pasos, errores frecuentes/precauciones y referencias de consulta. Se mantuvieron las calculadoras existentes y se incrementó la versión de caché del Service Worker para distribuir la actualización.
+
+Nota: material educativo; no sustituye la formación clínica, los protocolos institucionales ni el manual de instrucciones del modelo de equipo.

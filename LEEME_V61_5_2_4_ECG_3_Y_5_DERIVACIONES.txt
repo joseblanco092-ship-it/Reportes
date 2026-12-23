@@ -1,0 +1,10 @@
+ELECTROMEDICINA CHET v61.5.2.4
+
+Se amplió Herramientas > Guías visuales con dos fichas nuevas:
+- ECG de 3 derivaciones: ubicación RA/LA/LL, colores AHA e IEC y explicación de I, II y III.
+- ECG de 5 electrodos: ubicación RA/LA/RL/LL/V (AHA) y R/L/N/F/C (IEC), colores y función del electrodo torácico móvil.
+
+Se conserva la guía de ECG diagnóstico de 12 derivaciones y las demás guías existentes.
+No se modificó la lógica de informes, inventario ni cálculos. Se incrementó la versión de caché del Service Worker a v61.5.2.4.
+
+Nota educativa: los colores y sitios exactos pueden variar según fabricante, cable, región y protocolo. Verificar siempre las etiquetas del cable y el manual del monitor. La monitorización de 3/5 electrodos no sustituye un ECG diagnóstico de 12 derivaciones.
