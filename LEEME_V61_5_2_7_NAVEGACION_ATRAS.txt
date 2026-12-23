@@ -1,0 +1,11 @@
+ELECTROMEDICINA CHET - v61.5.2.7
+
+MEJORA DE NAVEGACION MOVIL
+- El gesto o botón Atrás del teléfono ahora vuelve primero al menú anterior dentro de la aplicación.
+- Desde Inventario, Herramientas, Normas, Historial e Informe semanal, Atrás cierra el módulo y regresa al menú principal.
+- Dentro de Herramientas, Atrás desde una categoría vuelve al listado de categorías.
+- En el menú principal, un primer Atrás muestra un aviso y un segundo Atrás dentro de 2,2 segundos permite salir.
+- Los botones Volver existentes continúan funcionando y sincronizan el historial de navegación.
+
+No se modificó la lógica de creación de reportes, fotografías, WhatsApp ni inventario.
+Service Worker actualizado a v61.5.2.7 para renovar la caché.

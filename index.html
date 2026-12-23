@@ -1504,7 +1504,10 @@ Estatus del equipo: ${estatus}`;
       block('MANTENIMIENTO CORRECTIVO', m.corr);
       h += `<p style="font-family:Arial;font-size:11pt;font-weight:bold;margin-top:14pt"><u>REQUERIMIENTO</u></p>`;
       WEEKLY_REQUIREMENTS.forEach(x => { h += para(e(x)); });
-      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Informe semanal Electromedicina</title><style>@page{size:21.59cm 27.94cm;margin:2cm}</style></head><body>${h}</body></html>`;
+      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Informe semanal Electromedicina</title><style>@page{size:21.59cm 27.94cm;margin:2cm}</style></head><body>${h}
+
+
+</body></html>`;
     }
     // ---- Generador .docx real (ZIP sin compresión + WordprocessingML) ----
     function docxCrc32(bytes) {
@@ -2189,6 +2192,108 @@ Estatus del equipo: ${estatus}`;
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) refreshGreeting();
+    });
+  })();
+</script>
+
+<script>
+  // Navegación atrás para móviles: vuelve por los módulos antes de salir de la app.
+  (() => {
+    const rootState = { chetAppRoot: true };
+    let suppressExitPrompt = false;
+    let lastBackAt = 0;
+    const panelIds = ['inventoryPanel','toolsPanel','normsPanel','historyPanel','weeklyPanel'];
+    const closeButtons = { inventoryPanel:'backToReports', toolsPanel:'backFromTools', normsPanel:'backFromNorms', historyPanel:'historyClose', weeklyPanel:'weeklyClose' };
+    if (!history.state || !history.state.chetAppRoot) history.pushState(rootState, '', location.href);
+
+    document.addEventListener('click', (event) => {
+      const opener = event.target.closest('#openInventory,#openTools,#openNorms,#openHistory,#openWeekly');
+      if (opener) {
+        const id = ({openInventory:'inventoryPanel',openTools:'toolsPanel',openNorms:'normsPanel',openHistory:'historyPanel',openWeekly:'weeklyPanel'})[opener.id];
+        const panel = document.getElementById(id);
+        if (panel && panel.hidden) history.pushState({ chetPanel:id }, '', location.href);
+        return;
+      }
+      const closer = event.target.closest('#backToReports,#backFromTools,#backFromNorms,#historyClose,#weeklyClose');
+      if (closer) {
+        suppressExitPrompt = true;
+        history.back();
+        setTimeout(() => { suppressExitPrompt = false; }, 700);
+      }
+    }, true);
+
+    window.addEventListener('popstate', (event) => {
+      if (suppressExitPrompt) { suppressExitPrompt = false; return; }
+      for (const id of panelIds) {
+        const panel = document.getElementById(id);
+        if (panel && !panel.hidden) {
+          panel.hidden = true;
+          if (id === 'inventoryPanel') { const reports = document.querySelector('.container'); if (reports) reports.style.display = ''; }
+          const anotherOpen = panelIds.some(other => other !== id && !document.getElementById(other).hidden);
+          document.body.style.overflow = anotherOpen ? 'hidden' : '';
+          return;
+        }
+      }
+      const now = Date.now();
+      if (now - lastBackAt < 2200) {
+        // Segundo gesto/botón atrás en el menú principal: permitir salir.
+        lastBackAt = 0;
+        return;
+      }
+      lastBackAt = now;
+      if (typeof showToast === 'function') showToast('Presiona atrás otra vez para salir de la aplicación.', 2200);
+      history.pushState(rootState, '', location.href);
+    });
+  })();
+</script>
+
+<script>
+  // Navegación atrás para móviles: vuelve por los módulos antes de salir de la app.
+  (() => {
+    const rootState = { chetAppRoot: true };
+    let suppressExitPrompt = false;
+    let lastBackAt = 0;
+    const panelIds = ['inventoryPanel','toolsPanel','normsPanel','historyPanel','weeklyPanel'];
+    const closeButtons = { inventoryPanel:'backToReports', toolsPanel:'backFromTools', normsPanel:'backFromNorms', historyPanel:'historyClose', weeklyPanel:'weeklyClose' };
+    if (!history.state || !history.state.chetAppRoot) history.pushState(rootState, '', location.href);
+
+    document.addEventListener('click', (event) => {
+      const opener = event.target.closest('#openInventory,#openTools,#openNorms,#openHistory,#openWeekly');
+      if (opener) {
+        const id = ({openInventory:'inventoryPanel',openTools:'toolsPanel',openNorms:'normsPanel',openHistory:'historyPanel',openWeekly:'weeklyPanel'})[opener.id];
+        const panel = document.getElementById(id);
+        if (panel && panel.hidden) history.pushState({ chetPanel:id }, '', location.href);
+        return;
+      }
+      const closer = event.target.closest('#backToReports,#backFromTools,#backFromNorms,#historyClose,#weeklyClose');
+      if (closer) {
+        suppressExitPrompt = true;
+        history.back();
+        setTimeout(() => { suppressExitPrompt = false; }, 700);
+      }
+    }, true);
+
+    window.addEventListener('popstate', (event) => {
+      if (suppressExitPrompt) { suppressExitPrompt = false; return; }
+      for (const id of panelIds) {
+        const panel = document.getElementById(id);
+        if (panel && !panel.hidden) {
+          panel.hidden = true;
+          if (id === 'inventoryPanel') { const reports = document.querySelector('.container'); if (reports) reports.style.display = ''; }
+          const anotherOpen = panelIds.some(other => other !== id && !document.getElementById(other).hidden);
+          document.body.style.overflow = anotherOpen ? 'hidden' : '';
+          return;
+        }
+      }
+      const now = Date.now();
+      if (now - lastBackAt < 2200) {
+        // Segundo gesto/botón atrás en el menú principal: permitir salir.
+        lastBackAt = 0;
+        return;
+      }
+      lastBackAt = now;
+      if (typeof showToast === 'function') showToast('Presiona atrás otra vez para salir de la aplicación.', 2200);
+      history.pushState(rootState, '', location.href);
     });
   })();
 </script>

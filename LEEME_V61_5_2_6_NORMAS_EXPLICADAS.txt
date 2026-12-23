@@ -1,0 +1,15 @@
+ELECTROMEDICINA CHET — v61.5.2.6
+
+CAMBIO PRINCIPAL: biblioteca de Normas reorganizada para facilitar el aprendizaje y la consulta.
+
+- Cada ficha comienza con una explicación en palabras sencillas.
+- Se agregó una sección práctica sobre qué revisar durante mantenimiento.
+- La referencia normativa queda disponible en un bloque secundario desplegable.
+- Los puntos técnicos tienen títulos y párrafos separados para facilitar la lectura.
+- Los parámetros numéricos ahora explican qué significa el valor y qué revisar en mantenimiento; la referencia se consulta aparte.
+- Se amplió Esterilización por vapor: función del autoclave, 121 °C/134 °C, relación presión-temperatura, presión absoluta/manométrica, F0 y control de carga.
+- Se explicaron mejor los indicadores químicos y biológicos.
+- Se conservaron las fichas, categorías, enlaces y contenido técnico existente.
+- Se actualizó la versión de caché del service worker para forzar la descarga de los archivos nuevos.
+
+NOTA: Los valores de presión de vapor son aproximaciones de vapor saturado y no constituyen ajustes universales ni criterios independientes para liberar cargas. Seguir el ciclo validado y el fabricante.
