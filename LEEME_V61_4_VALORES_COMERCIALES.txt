@@ -1,0 +1,10 @@
+ELECTROMEDICINA CHET - VERSION 61.4
+
+Mejora del diseñador de divisor de voltaje:
+- Muestra las resistencias ideales calculadas en ohmios.
+- Recomienda el valor comercial normalizado más cercano para R1 y R2, expresado tanto en ohmios como en notación de ingeniería.
+- Presenta dos alternativas comerciales cercanas para cada resistencia.
+- Calcula el Vout real aproximado, el porcentaje de diferencia, la resistencia total y la corriente usando los valores comerciales elegidos.
+- Conserva el divisor de voltaje original y el resto de herramientas.
+
+Nota: cálculo para divisor sin carga conectada. Revisar potencia nominal, tolerancia y carga real antes de construir el circuito.

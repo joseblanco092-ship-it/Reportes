@@ -84,6 +84,22 @@ tool(E,'Resistencias o capacitores en serie y paralelo',[s('kind','Componente',[
   const sum=a.reduce((x,y)=>x+y,0),inv=1/a.reduce((x,y)=>x+1/y,0),R=v.kind==='Resistencias';
   return `Serie: ${fmt(R?sum:inv,6)}\nParalelo: ${fmt(R?inv:sum,6)}\n(en la misma unidad que escribiste)`});
 tool(E,'Divisor de voltaje',[n('vin','Voltaje de entrada (V)',5),n('r1','R1 (Ω)',10000),n('r2','R2, a tierra (Ω)',10000)],v=>positive(v.r1,v.r2)&&!Number.isNaN(v.vin)?`Vout = ${eng(v.vin*v.r2/(v.r1+v.r2),'V')}\nCorriente = ${eng(v.vin/(v.r1+v.r2),'A')}`:need,'Sin carga conectada a la salida.');
+tool(E,'Diseñar divisor de voltaje (Vout deseado)',[n('vin','Voltaje de entrada Vin (V)',12),n('vout','Voltaje de salida deseado Vout (V)',5),n('rt','Resistencia total R1 + R2 (Ω)',10000)],v=>{
+  if(!positive(v.vin,v.vout,v.rt)||v.vout>=v.vin)return 'Vin, Vout y resistencia total deben ser positivos; Vout debe ser menor que Vin.';
+  const ratio=v.vout/v.vin, r2=v.rt*ratio, r1=v.rt-r2;
+  // Valores normalizados que se encuentran habitualmente en el mercado (24 valores por década).
+  const comerciales=[1.0,1.1,1.2,1.3,1.5,1.6,1.8,2.0,2.2,2.4,2.7,3.0,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+  const candidatos=x=>{
+    const dec=Math.pow(10,Math.floor(Math.log10(x)));
+    return [...new Set([dec/10,dec,dec*10].flatMap(d=>comerciales.map(k=>k*d)))].sort((a,b)=>Math.abs(a-x)-Math.abs(b-x));
+  };
+  const cercano=x=>candidatos(x)[0];
+  const ohm=x=>`${fmt(x,6)} Ω (${eng(x,'Ω')})`;
+  const a=cercano(r1),b=cercano(r2),actual=v.vin*b/(a+b);
+  const opciones=(x)=>candidatos(x).slice(0,3).map(y=>eng(y,'Ω')).join(' · ');
+  const error=(actual-v.vout)/v.vout*100;
+  return `CÁLCULO IDEAL\nR1 necesaria = ${ohm(r1)}\nR2 necesaria = ${ohm(r2)}\n\nVALORES COMERCIALES MÁS CERCANOS\nR1 para comprar = ${ohm(a)}\nOtras opciones cercanas: ${opciones(r1)}\n\nR2 para comprar = ${ohm(b)}\nOtras opciones cercanas: ${opciones(r2)}\n\nCOMPROBACIÓN CON RESISTENCIAS COMERCIALES\nVout deseado = ${eng(v.vout,'V')}\nVout real aproximado = ${eng(actual,'V')}\nDiferencia = ${fmt(error,3)} %\nResistencia total comercial = ${ohm(a+b)}\nCorriente real del divisor = ${eng(v.vin/(a+b),'A')}`;
+},'R1 va entre Vin y Vout; R2 va entre Vout y GND. La app muestra el valor comercial normalizado más cercano en ohmios y alternativas disponibles. Cálculo sin carga conectada; verifica potencia y tolerancia antes de montar el circuito.');
 tool(E,'Resistencia para LED',[n('vs','Fuente (V)',12),n('vf','Caída del LED (V)',2),n('i','Corriente del LED (mA)',15),n('q','LEDs en serie',1)],v=>{
   const drop=v.vs-v.vf*v.q;if(!positive(drop,v.i))return 'La fuente debe superar la caída total de los LEDs.';
   const I=v.i/1000;return `R = ${eng(drop/I,'Ω')}\nPotencia en R = ${eng(drop*I,'W')}\nUsa una resistencia de al menos ${eng(2*drop*I,'W')}`});
