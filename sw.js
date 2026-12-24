@@ -1,5 +1,5 @@
 // Cambiar este número en cada publicación para que los dispositivos descarguen los archivos nuevos.
-const VERSION = 'v61.5.2.11';
+const VERSION = 'v61.5.2.13';
 const CACHE = 'reportes-pwa-' + VERSION;
 const BASE = '/Reportes/';
 const ICON_V = '?v=8';

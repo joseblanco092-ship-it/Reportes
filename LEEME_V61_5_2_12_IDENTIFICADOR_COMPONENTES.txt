@@ -1,0 +1,10 @@
+ELECTROMEDICINA CHET — VERSIÓN 61.5.2.12
+IDENTIFICADOR INTELIGENTE DE COMPONENTES ELECTRÓNICOS Y BIOMÉDICOS
+
+Se integró en el módulo HERRAMIENTAS un identificador local que permite buscar componentes por nombre, marcado/referencia, familia, función y términos relacionados. Incluye fichas de identificación, aplicación habitual, terminales/pinout orientativo, comprobaciones iniciales y precauciones.
+
+Familias incluidas: semiconductores, pasivos, integrados, sensores biomédicos, protección/potencia y conectores/otros. El catálogo inicial contempla diodos, transistores, MOSFET, reguladores, amplificadores operacionales, temporizador, resistencias/capacitores codificados, termistores, sensores de temperatura/presión/flujo, optoacoplador, puente rectificador, fusible, conector y cristal.
+
+El catálogo funciona localmente y no requiere conexión ni servicios externos. La búsqueda filtra por texto y familia. Se conserva el resto de calculadoras y guías de herramientas. Se actualizó la versión de caché del service worker a v61.5.2.12.
+
+SEGURIDAD: la identificación es orientativa. El pinout, parámetros máximos, sufijo y compatibilidad deben verificarse en la hoja de datos del fabricante. No autoriza sustituciones ni intervenciones en equipos conectados a pacientes.

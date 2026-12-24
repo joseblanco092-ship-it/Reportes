@@ -1,0 +1,11 @@
+ELECTROMEDICINA CHET v61.5.2.13 - CATALOGO DE 500 COMPONENTES
+
+Se amplió el identificador inteligente ubicado dentro de Herramientas.
+Catálogo: 500 fichas locales (27 existentes + 473 nuevas referencias).
+Búsqueda por nombre, referencia/marcado, familia, aplicación, terminales y comprobación inicial.
+Familias: semiconductores, pasivos, integrados, sensores biomédicos, protección/potencia y conectores/otros.
+El catálogo funciona sin conexión y no modifica el Worker ni los datos de inventario/reportes.
+
+SEGURIDAD: las indicaciones de terminales son orientativas cuando el fabricante/encapsulado no está determinado.
+Antes de sustituir un componente, validar datasheet, sufijo, encapsulado, pinout, tensiones, corrientes y disipación.
+Los sensores incluidos no quedan certificados para uso clínico por aparecer en este catálogo.
