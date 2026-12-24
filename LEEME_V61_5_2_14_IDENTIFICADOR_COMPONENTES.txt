@@ -1,0 +1,28 @@
+ELECTROMEDICINA CHET v61.5.2.14 — IDENTIFICADOR INTELIGENTE DE COMPONENTES
+
+INTEGRACIÓN
+- Se incorpora el identificador dentro de Normativa biomédica, debajo de la biblioteca de simbología.
+- Base local separada en componentes-db.js y lógica de interfaz en identificador-componentes.js.
+- Búsqueda exacta y aproximada, enlace a búsqueda externa, historial local y tarjetas técnicas.
+- Los resultados aproximados se rotulan expresamente como no verificados.
+- Los códigos genéricos o ambiguos no reciben pinout definitivo.
+- Aviso de seguridad biomédica sobre compatibilidad y sustitución.
+
+BASE INICIAL
+LM358, NE555, 1N4007, BC547, 7805 (familia ambigua), IRFZ44N, TL071 y ATmega328P.
+
+LIMITACIONES CONOCIDAS
+- No se implementó OCR automático. La interfaz explica qué datos/fotografías hacen falta; OCR offline requiere integrar y probar un motor OCR y sus modelos.
+- La búsqueda externa depende de conexión y abre resultados de búsqueda, no certifica la identidad.
+- La base es inicial y no sustituye la hoja de datos exacta de la pieza instalada.
+- El pinout se limita a los encapsulados/variantes expresamente indicados en cada ficha.
+- 7805 queda identificado solo como familia genérica y no recibe pinout universal.
+
+CAMBIOS
+- normas.html: interfaz integrada y carga de los módulos.
+- componentes-db.js: base local inicial.
+- identificador-componentes.js: búsqueda, renderizado seguro, historial.
+- sw.js: versión v61.5.2.14 y precarga de módulos nuevos.
+
+PRUEBAS
+Se recomienda completar validación visual en Android/Chrome, instalación PWA, modo offline y comprobación manual de cada hoja de datos contra el componente físico y su fabricante.

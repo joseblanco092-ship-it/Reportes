@@ -1,0 +1,24 @@
+ELECTROMEDICINA CHET v61.5.2.15 — CORRECCIÓN DEL IDENTIFICADOR
+
+Se corrigió el módulo de identificación para que los resultados incluyan diagramas SVG de pines dibujados en la propia aplicación y parámetros técnicos organizados en tarjetas.
+
+Diagramas incluidos:
+- LM358P PDIP-8
+- NE555P PDIP-8
+- TL071CP PDIP-8
+- BC547 TO-92 (orientación de hoja onsemi)
+- IRFZ44N TO-220AB
+- 1N4007 axial
+- ATmega328P PDIP-28
+
+7805:
+No se dibuja una asignación de patas universal porque el código genérico no identifica fabricante ni encapsulado. Se explica la limitación para evitar una conexión incorrecta.
+
+Parámetros técnicos:
+Se añadieron valores de referencia para alimentación, límites principales, frecuencia, GBW, slew rate, memoria, etc. Los valores dependen de variante, condiciones y fabricante; la hoja oficial enlazada es la autoridad para seleccionar la pieza exacta.
+
+Pruebas:
+- Sintaxis de identificador-componentes.js.
+- Sintaxis de scripts JavaScript del proyecto.
+- Integridad del ZIP.
+Pendiente: validación visual real en Chrome Android y en PWA instalada.
