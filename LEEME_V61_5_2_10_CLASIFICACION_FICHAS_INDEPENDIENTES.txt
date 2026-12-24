@@ -1,0 +1,3 @@
+ELECTROMEDICINA CHET v61.5.2.10
+
+Se reorganizó la ficha de clasificación de dispositivos médicos. Ahora OMS/GHTF-IMDRF, Unión Europea, FDA y aplicación práctica aparecen como cuatro tarjetas informativas independientes, al mismo nivel y sin acordeones ni fichas anidadas. Se conservan las explicaciones, ejemplos, advertencias y enlaces de referencia. Se actualizó la caché PWA. No se modificó la lógica de reportes, inventario, fotografías ni WhatsApp.
