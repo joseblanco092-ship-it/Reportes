@@ -1,0 +1,19 @@
+CHET v61.5.2.13 — Biblioteca de simbología electrónica y biomédica ampliada
+
+Se amplía la biblioteca existente dentro de Normativa biomédica con fichas individuales
+para componentes pasivos, semiconductores, circuitos integrados, alimentación/protección,
+sensores y transductores biomédicos, bloques funcionales de equipos médicos y simbología
+de conexiones/diagramas. Se agregan 94 fichas nuevas a las ya existentes.
+
+Cada ficha ampliada presenta símbolo SVG vectorial, nombre, abreviatura, funcionamiento,
+función de circuito, aplicación biomédica cuando corresponde, precauciones y referencias
+técnicas/bibliográficas. Se amplía la búsqueda para incluir todos esos campos y se mantiene
+el filtro por familia. La cuadrícula es adaptable a pantallas móviles.
+
+Rigor de representación: los gráficos añadidos se identifican como representaciones
+funcionales didácticas; no se atribuye conformidad gráfica exacta con IEC 60617 o ANSI/IEEE
+sin verificación del símbolo concreto. Se citan normas de producto/seguridad solo como
+referencias de contexto y se indica cuándo el detalle depende del fabricante.
+
+Se conserva la sección Normativa biomédica y el resto de módulos del proyecto.
+Versión de aplicación: 61.5.2.13. Se actualiza la versión de caché del service worker.

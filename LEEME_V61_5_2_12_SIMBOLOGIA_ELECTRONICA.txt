@@ -1,0 +1,11 @@
+CHET v61.5.2.12 — Biblioteca de simbología electrónica
+
+Se incorpora en Normativa biomédica una biblioteca visual con fichas independientes de componentes electrónicos:
+resistencias, potenciómetros, termistores, LDR, capacitores, bobinas, transformadores, diodos, LED,
+fotodiodos, transistores BJT, MOSFET, amplificadores operacionales, interruptores, pulsadores,
+relés, fusibles, tierra de protección, fuentes, conectores, lámparas, motores, buzzer, cristales,
+antenas y puertas lógicas.
+
+Incluye búsqueda por nombre, abreviatura, función y filtros por familia. Las fichas presentan
+símbolo esquemático, función y observaciones de identificación. La simbología es didáctica y
+puede variar según IEC/ANSI, el plano y el fabricante; confirmar siempre hoja de datos y pinout.
