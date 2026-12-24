@@ -94,14 +94,20 @@ main{max-width:1120px}
 .classification-group .classification-card{padding:12px;box-shadow:none}
 @media(max-width:560px){.classification-group-title{padding:13px}.classification-group .classification-grid{grid-template-columns:1fr;padding:9px}.classification-group .classification-card{padding:12px}}
 </style><style>
-.classification-standalone-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));align-items:stretch;margin:12px 0 16px}
+.classification-standalone-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:15px;margin:12px 0 16px}
+.classification-standalone-card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px rgba(17,48,79,.07);overflow-wrap:anywhere}
+.classification-standalone-card .class-symbol{flex:0 0 auto}
+.classification-standalone-card h3{font-size:1rem;line-height:1.35;color:var(--primary);margin:0 0 6px}
+.classification-standalone-card .classification-part{padding:11px 0;border-top:1px solid var(--line)}
+.classification-standalone-card .classification-part:first-of-type{margin-top:4px}
+@media(max-width:560px){.classification-standalone-grid{grid-template-columns:1fr;gap:12px}.classification-standalone-card{padding:15px}}
 .classification-standalone-card{padding:16px;box-shadow:0 5px 16px rgba(17,48,79,.06)}
 .classification-standalone-card h3{font-size:1rem;line-height:1.35;color:var(--primary);margin:0 0 6px}
 .classification-card-desc{color:var(--muted);margin:0 0 12px!important}
 .classification-part{padding:10px 0;border-top:1px solid var(--line)}
 .classification-part strong{font-size:.85rem}
 .classification-part p{margin:4px 0 0;line-height:1.55}
-@media(max-width:560px){.classification-standalone-grid{grid-template-columns:1fr}.classification-standalone-card{padding:14px}}
+@media(max-width:560px){.classification-standalone-grid{grid-template-columns:1fr}.classification-standalone-card{padding:15px}}
 </style>
 </head><body><main>
 <input id="q" type="search" placeholder="Buscar una norma, equipo o parámetro…" aria-label="Buscar normativa">

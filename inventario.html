@@ -24,7 +24,10 @@
   <main>
     <section class="hero">
       <div><p class="eyebrow">GESTIÓN DE ACTIVOS MÉDICOS</p><h1>Inventario de equipos</h1><p class="muted">Consulta, registra y actualiza los equipos desde este dispositivo.</p><p id="syncStatus" class="sync-status" role="status">Conectando con la base central…</p></div>
-      <button id="addBtn" class="btn btn-primary"><span>＋</span> Agregar equipo</button>
+      <div class="hero-actions">
+        <button id="themeToggle" class="btn btn-outline theme-toggle" type="button" aria-label="Cambiar tema">☀️ Tema claro</button>
+        <button id="addBtn" class="btn btn-primary"><span>＋</span> Agregar equipo</button>
+      </div>
     </section>
     <section class="stats" aria-label="Resumen">
       <article class="stat-card"><span class="stat-icon">▦</span><div><small>Equipos registrados</small><strong id="totalCount">—</strong></div></article>
@@ -63,5 +66,27 @@
 <div id="exportModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="exportTitle"><div class="modal-backdrop" data-close="export"></div><div class="modal-card export-card"><div class="modal-head"><div><p class="eyebrow">INFORME PARA PRESENTACIÓN</p><h2 id="exportTitle">Exportar inventario</h2><p class="muted">Elige el formato y genera un archivo listo para compartir.</p></div><button class="icon-btn" data-close="export" aria-label="Cerrar">×</button></div><div class="export-format" role="radiogroup" aria-label="Formato de salida"><label class="fmt-opt"><input type="radio" name="exportFormat" value="xlsx" checked><span><b>Excel</b><small>Tabla con filtros</small></span></label><label class="fmt-opt"><input type="radio" name="exportFormat" value="docx"><span><b>Word</b><small>Con membrete, en tablas</small></span></label></div><div class="export-option"><label for="exportServiceSelect">¿Qué inventario deseas generar?</label><select id="exportServiceSelect"><option value="">Todos los servicios</option></select><p id="exportPreview" class="export-preview">Se incluirán todos los equipos.</p></div><div id="exportWordFields" class="export-option export-word" hidden><label for="exportTo">Para (a quién va dirigido)</label><input id="exportTo" type="text" autocomplete="off"><label for="exportFrom">De (quién lo envía)</label><input id="exportFrom" type="text" autocomplete="off"><label for="exportDate">Fecha del documento</label><input id="exportDate" type="date"></div><div class="export-features"><span>✓ Encabezado institucional</span><span>✓ Resumen por estatus</span><span>✓ Tabla con filtros y columnas ajustadas</span><span>✓ Fecha de emisión y formato imprimible</span></div><div class="modal-actions"><button class="btn btn-outline" data-close="export">Cancelar</button><span class="spacer"></span><button id="exportConfirmBtn" class="btn btn-primary">⇩ Generar Excel</button></div></div></div>
 <div id="historyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyTitle"><div class="modal-backdrop" data-close="history"></div><div class="modal-card history-card"><div class="modal-head"><div><p class="eyebrow">ACTIVIDAD DEL INVENTARIO</p><h2 id="historyTitle">Historial de registros</h2><p class="muted">Consulta cuándo se agregaron equipos. Este historial no se elimina al borrar un equipo del inventario.</p></div><button class="icon-btn" data-close="history" aria-label="Cerrar">×</button></div><div class="history-filters"><input id="historySearch" type="search" placeholder="Buscar equipo, marca, serial o bien nacional"><select id="historyService"><option value="">Todos los servicios</option></select><label>Desde <input id="historyFrom" type="date"></label><label>Hasta <input id="historyTo" type="date"></label></div><div class="history-count" id="historyCount">0 registros</div><div id="historyResults" class="history-results"></div><div class="modal-actions"><span class="spacer"></span><button class="btn btn-outline" data-close="history">Cerrar</button></div></div></div>
 <div id="toast" class="toast" role="status"></div>
+<script>
+(function(){
+  const root=document.documentElement;
+  const key='chet-inventario-theme';
+  let theme='dark';
+  try{theme=localStorage.getItem(key)||'dark'}catch(e){}
+  root.dataset.theme=theme;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  const btn=document.getElementById('themeToggle');
+  function paint(){
+    const dark=root.dataset.theme==='dark';
+    if(meta)meta.content=dark?'#0b1726':'#102b4e';
+    if(btn){btn.textContent=dark?'☀️ Tema claro':'🌙 Tema oscuro';btn.setAttribute('aria-pressed',String(dark));}
+  }
+  if(btn)btn.addEventListener('click',function(){
+    root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+    try{localStorage.setItem(key,root.dataset.theme)}catch(e){}
+    paint();
+  });
+  paint();
+})();
+</script>
 <script src="inventario-app.js"></script>
 </body></html>

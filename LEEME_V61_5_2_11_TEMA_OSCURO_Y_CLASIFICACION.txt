@@ -1,0 +1,7 @@
+ELECTROMEDICINA CHET v61.5.2.11
+
+- Clasificación de dispositivos médicos: cuatro fichas independientes, con separación visual reforzada y diseño de dos columnas en pantallas amplias y una columna en móviles.
+- Inventario: se incorpora tema oscuro inicial para armonizarlo con la biblioteca normativa.
+- Se añade un control para alternar entre tema oscuro y claro. La preferencia queda guardada localmente en el dispositivo.
+- Se incrementa la versión de caché PWA para distribuir los archivos actualizados.
+- No se modifica la lógica de inventario, sincronización, reportes, fotografías ni WhatsApp.
