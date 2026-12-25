@@ -1,0 +1,9 @@
+ELECTROMEDICINA CHET v62 — Ampliación de Herramientas y Normas
+
+- Herramientas: nuevas calculadoras y áreas (imagenología, gestión biomédica, metrología).
+- Normas: nuevas fichas, áreas (incluida Venezuela) y valores numéricos.
+- Correcciones: ISO 80601-2-12:2023, -2-13:2022 y -2-74:2021 figuraban como IEC o con año anterior;
+  IEC 60601-2-16 pasa a 2025 e ISO 10993-1 a 2025.
+- Caché PWA actualizada a v62.
+- Las fichas sin año indican "edición por confirmar". Las normas venezolanas y los valores
+  numéricos deben contrastarse con el texto oficial antes de usarlos como criterio de aceptación.
