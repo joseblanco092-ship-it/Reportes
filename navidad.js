@@ -3,10 +3,8 @@
 (function () {
   'use strict';
   var FIN = new Date(2027, 0, 2);              // incluye todo el 1 de enero
-  var CLAVE = 'chet_navidad_off';
   if (new Date() >= FIN) return;
   if (window.self !== window.top) return;      // en los módulos internos ya la dibuja la página principal
-  try { if (localStorage.getItem(CLAVE) === '1') return; } catch (e) {}
 
   var css = document.createElement('style');
   css.textContent =
@@ -17,12 +15,8 @@
     '@keyframes nav-brillo{0%,100%{opacity:1}50%{opacity:.45}}' +
     '.nav-copo{position:absolute;top:-10px;border-radius:50%;background:#fff;box-shadow:0 0 3px 1px rgba(92,140,180,.55);animation:nav-caer linear infinite}' +
     '@keyframes nav-caer{to{transform:translate3d(var(--dx),105vh,0)}}' +
-    '#nav-saludo{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;' +
-    'display:flex;align-items:center;gap:10px;white-space:nowrap;background:#14452f;color:#fff;border:1px solid #d9b45b;border-radius:30px;' +
-    'padding:9px 10px 9px 16px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.2);transition:opacity .8s}' +
-    '#nav-saludo button{font:inherit;font-weight:500;font-size:12px;color:#f4e3b5;background:transparent;border:1px solid rgba(217,180,91,.55);border-radius:20px;padding:5px 9px;cursor:pointer}' +
     '@media (prefers-reduced-motion:reduce){.nav-copo{display:none}#nav-luces .b{animation:none}}' +
-    '@media print{#nav-deco,#nav-saludo{display:none!important}}';
+    '@media print{#nav-deco{display:none!important}}';
   document.head.appendChild(css);
 
   function iniciar() {
@@ -58,31 +52,7 @@
     }
     document.body.appendChild(deco);
 
-    // Saludo breve, una vez por sesión.
-    var visto = false;
-    try { visto = sessionStorage.getItem('chet_navidad_saludo') === '1'; sessionStorage.setItem('chet_navidad_saludo', '1'); } catch (e) {}
-    var saludo;
-    function quitar() {
-      deco.remove(); css.remove(); if (saludo) saludo.remove();
-    }
-    if (!visto) {
-      var espera = document.getElementById('splash') ? 3500 : 400;
-      setTimeout(function () {
-        if (!deco.isConnected) return;
-        saludo = document.createElement('div');
-        saludo.id = 'nav-saludo';
-        var texto = document.createElement('span');
-        texto.textContent = new Date().getFullYear() === 2027 ? '✨ Feliz Año Nuevo' : '🎄 Felices fiestas';
-        var boton = document.createElement('button');
-        boton.type = 'button';
-        boton.textContent = 'Quitar adornos';
-        boton.onclick = function () { try { localStorage.setItem(CLAVE, '1'); } catch (e) {} quitar(); };
-        saludo.appendChild(texto);
-        saludo.appendChild(boton);
-        document.body.appendChild(saludo);
-        setTimeout(function () { saludo.style.opacity = '0'; setTimeout(function () { saludo.remove(); }, 900); }, 7000);
-      }, espera);
-    }
+    function quitar() { deco.remove(); css.remove(); }
 
     // Si la app queda abierta, se retira al llegar la fecha.
     var reloj = setInterval(function () { if (new Date() >= FIN) { quitar(); clearInterval(reloj); } }, 60000);
