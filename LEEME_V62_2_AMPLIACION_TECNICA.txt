@@ -1,0 +1,61 @@
+ELECTROMEDICINA CHET — AMPLIACIÓN TÉCNICA v62.2.0
+Fecha de revisión: 25-12-2026
+
+OBJETIVO
+Ampliar Herramientas y Normas con enfoque de ingeniería biomédica y electromedicina, preservando la estructura y los módulos existentes.
+
+HERRAMIENTAS
+El módulo queda con 115 herramientas/cálculos en total (10 incorporaciones nuevas). Se incorporan calculadoras de:
+- Verificación de ventiladores: error de volumen, presión y frecuencia.
+- Bomba de infusión: error de caudal por gravimetría.
+- Aspiradores: error de vacío y caudal.
+- Analizador de oxígeno: error en puntos de referencia.
+- Incubadoras: uniformidad y desviación térmica.
+- Fototerapia: irradiancia media y dosis radiante estimada.
+- Rayos X: ley del inverso del cuadrado.
+- Refrigeradores clínicos: análisis estadístico de registros térmicos.
+- Gases medicinales: cálculo descriptivo de caída de presión.
+- Baterías: capacidad real estimada en descarga.
+
+Las calculadoras son auxiliares de análisis. No reemplazan analizadores calibrados, procedimientos de aceptación, pruebas de seguridad ni criterios del fabricante. No se añadieron tolerancias universales.
+
+NORMAS Y REFERENCIAS
+La biblioteca queda con 45 fichas descriptivas, 54 fichas numéricas y 6 tarjetas rápidas (105 elementos de consulta en total). Se agregaron fichas sobre:
+- IEC 60601-2-19:2020 + AMD1:2023 — incubadoras neonatales.
+- IEC 60601-2-20:2020 — incubadoras de transporte.
+- IEC 60601-2-21:2020 + AMD1:2023 — cunas de calor radiante.
+- IEC 60601-2-50:2020 + AMD1:2023 — fototerapia neonatal.
+- IEC 60601-2-35 — calentadores con mantas/almohadillas/colchones (edición aplicable a confirmar).
+- ISO 80601-2-55:2018 — monitores de gases respiratorios (confirmada vigente por ISO en 2026).
+- ISO 10079-1:2022 + AMD1:2026 e ISO 10079-3:2022 — aspiración médica.
+- IEC 60601-2-37:2024 — ecógrafos diagnósticos.
+- IEC 60601-2-54:2022 — rayos X para radiografía/radioscopia.
+- IEC 60601-2-43:2022 — rayos X intervencionistas.
+- ISO 15189:2022 — laboratorios médicos.
+- IEC 80601-2-52:2026 — camas médicas para adultos.
+- IEC 60601-1-3:2008 + AMD1:2013 + AMD2:2021 — protección radiológica.
+- IEC 60601-2-44:2026 — tomografía computarizada.
+- IEC 60601-2-45:2011 + AMD1:2015 + AMD2:2022 — mamografía.
+- ISO 10012:2026 — gestión de las mediciones.
+- ISO/IEC 17025:2017 — competencia de laboratorios de ensayo y calibración.
+
+CRITERIOS DE RIGOR
+- Se separan normas generales, normas particulares y normas colaterales.
+- Las normas de equipos neonatales no se intercambian entre incubadora, transporte, cuna radiante y fototerapia.
+- La verificación de imagenología requiere fantomas/dosímetros y procedimientos competentes.
+- ISO 10079 distingue aspiración eléctrica y aspiración por vacío/gas.
+- La ficha de ISO 10079-1 incorpora la enmienda de 2026 sobre ingreso de agua.
+- IEC 80601-2-52:2026 sustituye la edición anterior de camas para adultos.
+- IEC 60601-2-44:2026 sustituye la edición consolidada anterior de CT.
+- ISO 10012:2026 reemplaza ISO 10012:2003.
+- La edición ISO 7396-1:2016 + AMD1:2017 citada en el contenido previo debe revisarse cuando se publique la nueva edición prevista para 2027.
+- No se verificó la adopción venezolana de cada norma. Confirmar reglamentos nacionales, autoridad sanitaria, protección radiológica y procedimientos del hospital antes de declarar conformidad.
+
+VALIDACIÓN TÉCNICA
+- Se ejecutó verificación sintáctica de JavaScript con Node.js.
+- Se conservó el mecanismo de búsqueda, filtros y renderizado dinámico existente.
+- Se actualizó la versión de caché del service worker a v62.2.0.
+- Pendiente de validación visual real en Android, iOS y escritorio, así como pruebas con instrumentos patrón y procedimientos institucionales.
+
+AVISO
+Biblioteca de apoyo técnico y educativo. No sustituye el texto completo de las normas, los manuales de servicio, los procedimientos institucionales, la calibración trazable ni la autorización del personal competente.

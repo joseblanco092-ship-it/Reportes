@@ -386,6 +386,78 @@ const AREAS=['Electrónica básica','Circuitos y señales','Alimentación y pote
 TOOLS.sort((a,b)=>AREAS.indexOf(a.cat)-AREAS.indexOf(b.cat));
 
 // ---------- Interfaz por áreas ----------
+// ---------- AMPLIACIÓN BIOMÉDICA V62.2: pruebas y diagnóstico de campo ----------
+const BM='Verificación y diagnóstico biomédico';
+tool(BM,'Ventilador: error de volumen, presión y frecuencia',[
+  n('vref','Volumen de referencia del analizador (mL)',500),n('vmed','Volumen indicado por ventilador (mL)',480),
+  n('pref','Presión de referencia (cmH₂O)',20),n('pmed','Presión indicada (cmH₂O)',19),
+  n('fref','Frecuencia programada (resp/min)',15),n('fmed','Frecuencia medida (resp/min)',15)
+],v=>{
+  if(!positive(v.vref,v.vmed,v.pref,v.pmed,v.fref,v.fmed))return need;
+  const ev=(v.vmed-v.vref)/v.vref*100,ep=(v.pmed-v.pref)/v.pref*100,ef=(v.fmed-v.fref)/v.fref*100;
+  return `Error de volumen: ${fmt(ev,5)} %\nError de presión: ${fmt(ep,5)} %\nError de frecuencia: ${fmt(ef,5)} %\n\nCompara cada error por separado con la tolerancia del fabricante y el procedimiento aplicable.`;
+},'Introduce valores medidos con analizador calibrado. No aplica una tolerancia universal ni determina por sí sola la aptitud clínica.');
+tool(BM,'Bomba de infusión: error de caudal por gravimetría',[
+  n('mass','Masa de líquido recogida (g)',10),n('time','Tiempo de recolección (min)',60),n('density','Densidad del líquido (g/mL)',1),
+  n('set','Caudal programado (mL/h)',10)
+],v=>{
+  if(!positive(v.mass,v.time,v.density,v.set))return need;
+  const measured=v.mass/v.density/(v.time/60),err=(measured-v.set)/v.set*100;
+  return `Caudal medido: ${fmt(measured,6)} mL/h\nCaudal programado: ${fmt(v.set,6)} mL/h\nError relativo: ${fmt(err,5)} %\nDiferencia: ${fmt(measured-v.set,6)} mL/h`;
+},'Usa balanza adecuada, cronómetro, recipiente y líquido compatibles. Considera evaporación, densidad/temperatura, periodo de estabilización y método del fabricante. No uses ±5 % como criterio universal.');
+tool(BM,'Aspirador: error de vacío y caudal',[
+  n('refv','Vacío de referencia (kPa)',60),n('medv','Vacío indicado (kPa)',58),
+  n('refq','Caudal de referencia (L/min)',20),n('medq','Caudal medido (L/min)',18)
+],v=>{
+  if(!positive(v.refv,v.medv,v.refq,v.medq))return need;
+  return `Error de vacío: ${fmt((v.medv-v.refv)/v.refv*100,5)} %\nError de caudal: ${fmt((v.medq-v.refq)/v.refq*100,5)} %\nDiferencia de vacío: ${fmt(v.medv-v.refv,5)} kPa\nDiferencia de caudal: ${fmt(v.medq-v.refq,5)} L/min`;
+},'Verifica con vacuómetro y caudalímetro adecuados, filtro limpio, frasco y tubería según el método del fabricante. Contrasta con ISO 10079 aplicable y especificación del modelo.');
+tool(BM,'Analizador de oxígeno: error, sesgo y corrección',[
+  n('ref','Concentración de referencia (%)',21),n('read','Lectura del analizador (%)',20.5),
+  n('span','Punto alto de referencia (%)',100),n('readspan','Lectura en punto alto (%)',98.5)
+],v=>{
+  if(!positive(v.ref,v.read,v.span,v.readspan)||v.span<=v.ref)return need;
+  return `Error en punto bajo: ${fmt(v.read-v.ref,5)} puntos porcentuales\nError relativo bajo: ${fmt((v.read-v.ref)/v.ref*100,5)} %\nError en punto alto: ${fmt(v.readspan-v.span,5)} puntos porcentuales\nError relativo alto: ${fmt((v.readspan-v.span)/v.span*100,5)} %`;
+},'Usa gases patrón certificados, regulador y flujo conforme al fabricante. No ajustes un equipo clínico basándote solo en esta comparación; registra trazabilidad y tolerancia declarada.');
+tool(BM,'Incubadora: uniformidad y desviación térmica',[
+  {k:'temps',label:'Temperaturas medidas en puntos de la cámara (°C), separadas por espacio o ;',def:'36.5 36.7 36.4 36.8 36.6',text:true},
+  n('set','Temperatura de consigna (°C)',36.5)
+],v=>{
+  const a=list(v.temps);if(a.length<2||a.some(x=>!Number.isFinite(x))||!Number.isFinite(v.set))return need;
+  const mean=a.reduce((x,y)=>x+y,0)/a.length,sdv=Math.sqrt(a.reduce((x,y)=>x+(y-mean)**2,0)/(a.length-1));
+  return `Puntos medidos: ${a.length}\nPromedio: ${fmt(mean,6)} °C\nMínimo / máximo: ${fmt(Math.min(...a),6)} / ${fmt(Math.max(...a),6)} °C\nUniformidad (máx. − mín.): ${fmt(Math.max(...a)-Math.min(...a),6)} °C\nDesviación estándar: ${fmt(sdv,6)} °C\nDesviación del promedio respecto a consigna: ${fmt(mean-v.set,6)} °C`;
+},'Realiza el mapeo con sensores calibrados, carga/condición de ensayo definida, tiempo de estabilización y posiciones especificadas por el fabricante. Los límites dependen del tipo de incubadora y norma aplicable.');
+tool(BM,'Fototerapia: irradiancia media y dosis radiante',[
+  {k:'vals',label:'Irradiancias medidas (µW/cm²/nm), separadas por espacio o ;',def:'30 32 29 31 30',text:true},
+  n('hours','Tiempo de exposición (h)',8)
+],v=>{
+  const a=list(v.vals);if(a.length<1||a.some(x=>!Number.isFinite(x)||x<0)||!positive(v.hours))return need;
+  const mean=a.reduce((x,y)=>x+y,0)/a.length, dose=mean*v.hours*3600/1000;
+  return `Irradiancia media: ${fmt(mean,6)} µW/cm²/nm\nMínima / máxima: ${fmt(Math.min(...a),6)} / ${fmt(Math.max(...a),6)} µW/cm²/nm\nDosis integrada aproximada: ${fmt(dose,6)} mJ/cm²/nm`;
+},'La dosis es una integración simplificada si la irradiancia se mantiene constante. La banda espectral, distancia, área efectiva, geometría y criterio terapéutico deben seguir el fabricante y protocolo clínico. No hay un único umbral para todos los equipos.');
+tool(BM,'Rayos X: intensidad esperada por distancia (inverso del cuadrado)',[
+  n('d1','Distancia inicial (cm)',100),n('d2','Distancia nueva (cm)',150),n('y1','Kerma/tasa medida inicial (µGy o µGy/min)',100)
+],v=>positive(v.d1,v.d2,v.y1)?`Valor esperado a nueva distancia: ${fmt(v.y1*(v.d1/v.d2)**2,7)}\nRelación I₂/I₁ = ${(v.d1/v.d2).toFixed(6)}²` :need,'Aproximación geométrica para fuente puntual en condiciones comparables. No sustituye dosimetría, control de calidad ni evaluación de dispersión/atenuación.');
+tool(BM,'Refrigerador clínico: análisis de registro térmico',[
+  {k:'temps',label:'Temperaturas registradas (°C), separadas por espacio o ;',def:'4.2 4.5 5.1 6.0 4.8 3.9',text:true},
+  n('low','Límite inferior configurado (°C)',2),n('high','Límite superior configurado (°C)',8)
+],v=>{
+  const a=list(v.temps);if(a.length<1||a.some(x=>!Number.isFinite(x))||!Number.isFinite(v.low)||!Number.isFinite(v.high)||v.low>=v.high)return need;
+  const mean=a.reduce((x,y)=>x+y,0)/a.length, outside=a.filter(x=>x<v.low||x>v.high);
+  return `Registros: ${a.length}\nPromedio: ${fmt(mean,6)} °C\nMínimo / máximo: ${fmt(Math.min(...a),6)} / ${fmt(Math.max(...a),6)} °C\nLecturas fuera de límites: ${outside.length}\nPorcentaje fuera de límites: ${fmt(outside.length/a.length*100,5)} %`;
+},'El resultado solo analiza los puntos introducidos; no calcula duración de excursiones si no se proporciona el intervalo. Define límites según producto almacenado, regulación y protocolo local.');
+tool(BM,'Gases medicinales: caída de presión en una línea',[
+  n('p1','Presión inicial (kPa)',400),n('p2','Presión final (kPa)',390),n('time','Tiempo transcurrido (min)',10),
+  n('volume','Volumen interno estimado de la línea (L)',5)
+],v=>{
+  if(!positive(v.p1,v.p2,v.time,v.volume)||v.p2>=v.p1)return 'La presión final debe ser menor que la inicial y los demás valores positivos.';
+  return `Caída observada: ${fmt(v.p1-v.p2,6)} kPa\nTasa de caída: ${fmt((v.p1-v.p2)/v.time,6)} kPa/min\nCaída relativa: ${fmt((v.p1-v.p2)/v.p1*100,6)} %\nVolumen interno informado: ${fmt(v.volume,6)} L`;
+},'No es una prueba de aceptación ni calcula fuga normalizada. La prueba de estanqueidad debe seguir ISO 7396, diseño, procedimiento aprobado, gas de prueba, temperatura y criterio aplicables. No intervenir redes en servicio.');
+tool(BM,'Batería: capacidad real en descarga',[
+  n('ah','Capacidad nominal (Ah)',7),n('current','Corriente de descarga constante (A)',1),n('hours','Tiempo hasta tensión final (h)',5.5)
+],v=>positive(v.ah,v.current,v.hours)?`Capacidad medida aproximada: ${fmt(v.current*v.hours,6)} Ah\nPorcentaje respecto a nominal: ${fmt(v.current*v.hours/v.ah*100,5)} %\nDéficit respecto a nominal: ${fmt((1-v.current*v.hours/v.ah)*100,5)} %` :need,'Válido solo para descarga aproximadamente constante y tensión final definida por fabricante. Temperatura, tasa de descarga, envejecimiento y química alteran el resultado. Usa carga electrónica y protección apropiada.');
+
+
 const host=document.getElementById('list'),grid=document.getElementById('categoryGrid');
 const qInput=document.getElementById('q'),menuHead=document.getElementById('menuHead'),toolbar=document.getElementById('menuToolbar');
 const selectedLabel=document.getElementById('selectedCategory');
@@ -473,6 +545,7 @@ const guideMarkup=`
 </div>`;
 
 guideHost.innerHTML=guideMarkup;guideHost.querySelectorAll('.guide-card').forEach(card=>{const sm=card.querySelector('summary');if(sm){const title=sm.textContent;sm.dataset.symbol=title.startsWith('ECG')?'♥':title.startsWith('Pulsioximetría')?'◉':title.startsWith('Presión')?'◷':title.startsWith('Desfibrilador')?'ϟ':'＋';}});
+
 
 const plain=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const categories=[...new Set(TOOLS.map(t=>t.cat))];
